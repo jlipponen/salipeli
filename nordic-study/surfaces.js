@@ -65,3 +65,36 @@ export function poster(c,w,h,n){
  }
  c.restore();c.textAlign='center';c.fillStyle='#203c34';c.font='600 27px sans-serif';c.fillText(['V O I M A','S I S U','R A U H A'][n],200,561)
 }
+/** Painted white brick, `px` canvas pixels per tile unit (running bond, soft mortar, a little wear). */
+export function bricks(c,w,h,px=128){
+ c.fillStyle='#d9d5cb';c.fillRect(0,0,w,h)
+ const bw=.33*px,bh=.088*px,m=Math.max(1.5,px*.012)
+ for(let row=0,y=h;y>-bh;row++,y-=bh){
+  for(let x=(row%2)*-bw/2;x<w;x+=bw){
+   const t=238+Math.floor(rnd()*12)
+   c.fillStyle=`rgb(${t},${t-2},${t-8})`
+   c.fillRect(x+m/2,y-bh+m/2,bw-m,bh-m)
+   if(rnd()<.18){c.fillStyle='#ffffff55';c.fillRect(x+m/2,y-bh+m/2,bw-m,(bh-m)*.35)}
+   if(rnd()<.08){c.fillStyle='#cfc8ba33';c.fillRect(x+bw*rnd()*.6,y-bh*.8,bw*.3,bh*.5)}
+  }
+ }
+ const g=c.createLinearGradient(0,h*.82,0,h);g.addColorStop(0,'#00000000');g.addColorStop(1,'#5b524418');c.fillStyle=g;c.fillRect(0,0,w,h)
+}
+/** A used whiteboard: marker headings, lists and a doodle. `lines` = [text, colour, size 0..1] rows. */
+export function whiteboard(c,w,h,title,lines){
+ const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#fbfcfc');g.addColorStop(1,'#eef1f2');c.fillStyle=g;c.fillRect(0,0,w,h)
+ // Ghosts of wiped-off writing.
+ for(let i=0;i<14;i++){c.fillStyle='#c9d3d830';c.fillRect(rnd()*w,rnd()*h,60+rnd()*w*.25,6+rnd()*10)}
+ c.lineCap='round';c.lineJoin='round'
+ const ink=(col,size,text,x,y)=>{c.fillStyle=col;c.font=`700 ${size}px "Comic Sans MS","Segoe Print",Arial`;c.fillText(text,x,y)}
+ const s=h/7.2
+ ink('#1d4fa8',s*1.15,title,w*.04,s*1.25)
+ c.strokeStyle='#1d4fa8';c.lineWidth=s*.1;c.beginPath();c.moveTo(w*.04,s*1.55);c.lineTo(w*.04+c.measureText(title).width,s*1.62);c.stroke()
+ let y=s*2.75,x=w*.05,widest=0
+ for(const [text,color,size=.78] of lines){
+  if(y>h-s*.75){y=s*2.75;x+=widest+s*1.2;widest=0}
+  ink(color,s*size,text,x,y);widest=Math.max(widest,c.measureText(text).width);y+=s*size*1.3
+ }
+ // Tray with markers along the bottom edge.
+ c.fillStyle='#b9c0c2';c.fillRect(0,h-s*.35,w,s*.35)
+}

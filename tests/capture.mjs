@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 import { mkdir } from 'node:fs/promises'
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'})})
 try {
   const [vw,vh]=(process.env.VIEWPORT||'960x540').split('x').map(Number)
   const page=await browser.newPage({viewport:{width:vw,height:vh},hasTouch:true})

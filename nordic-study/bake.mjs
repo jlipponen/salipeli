@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core'
 import { writeFile, mkdir, readdir, rm } from 'node:fs/promises'
 
 const base=process.env.BASE||'http://localhost:5177'
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',args:['--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'}),args:['--enable-unsafe-swiftshader']})
 try{
   await room240()
 }finally{await browser.close()}

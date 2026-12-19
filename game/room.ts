@@ -124,23 +124,29 @@ const stances:Record<string,Table>={
   'cable:s':{row:T(0,.05,{left:false}),twist:T(0,.1,{left:false}),crunch:T(0,.15,{left:false})},
   'rack:cage:s':{squat:T(0,-.2,{left:true})},
   'rack:cage:n':{squat:T(0,.6,{left:true,depth:KY*.6})},
-  'rack:stand:s':{squat:T(0,-.15,{left:true})},
+  'rack:stand:s':{squat:T(.5,-.15,{left:true})},
   // The deck height itself is added by Stage (a body steps up onto the platform over the last tile).
   'platform:e':{snatch:T(-.15,0,{left:false}),jerk:T(-.15,0,{left:false}),deadlift:T(-.15,0,{left:false}),'*':T(-.15,0,{})},
-  // NPC equipment ('use' points): seats for the sitting phone pose, decks for standing idles.
-  'flatbench:w':{phone:T(0,.3,{left:true,depth:over},seat(.35))},
-  'flatbench:e':{phone:T(0,.3,{left:false,depth:over},seat(.35))},
-  'pulldown:n':{phone:T(0,.5,{left:false,depth:KY*1.2},seat(.3))},
-  'shoulderpress:n':{phone:T(0,.25,{left:true,depth:KY},seat(.35))},
-  'abcrunch:w':{phone:T(1.3,.5,{left:false,depth:KY*2.2},seat(.35))},
-  'abbench:w':{phone:T(1,.5,{left:false,depth:KY*1.9},seat(.45))},
-  'calf:w':{'*':T(1.25,.5,{left:false,depth:KY*2.2},seat(.17))},
-  'hipthrust:s':{phone:T(.5,-.2,{left:false,depth:KY*1.3},seat(.15))},
-  'bike:w':{phone:T(0,1,{left:false,depth:KY*1.4},seat(.85))},
-  'rower:s':{phone:T(-.25,0,{left:false,depth:over},-5)}, // the rail seat is lower than a chair
-  'treadmill:n':{'*':T(0,0,{left:false,depth:over},seat(.23))},
-  'elliptical:n':{'*':T(0,0,{left:false,depth:over},seat(.32))},
-  'elliptical:s':{'*':T(0,0,{left:false,depth:over},seat(.32))},
+  // Flipped to face the camera (owner, 19 Dec): the high pulley's user stands north of the stack, facing it.
+  'cable:high:n':{row:T(0,.1,{left:true}),twist:T(0,.05,{left:true}),crunch:T(0,.1,{left:true})},
+  'hack:s':{hack:T(0,-.25,{left:true,depth:over},8)},
+  // Machines that were NPC-only: every one is a player station now (owner, 19 Dec).
+  'flatbench:w':{dbpress:T(.35,.85,{left:false,depth:KY*1.2},-2),phone:T(0,.3,{left:true,depth:over},seat(.35))},
+  'flatbench:e':{dbpress:T(.35,.85,{left:false,depth:KY*1.2},-2),phone:T(0,.3,{left:false,depth:over},seat(.35))},
+  'pulldown:n':{pulldown:T(0,.15,{left:true,depth:KY*.6},seat(.12)),phone:T(0,.15,{left:true,depth:KY*.6},seat(.3))},
+  'shoulderpress:n':{machinepress:T(0,.1,{left:true,depth:KY*.6},seat(.05)),phone:T(0,0,{left:true,depth:KY*.6},seat(.35))},
+  'abcrunch:w':{machinecrunch:T(.7,.5,{left:true,depth:KY*1.6},seat(.4)),phone:T(.7,.5,{left:true,depth:KY*1.6},seat(.35))},
+  'abbench:w':{situp:T(1,.5,{left:false,depth:KY*1.9},-6),phone:T(1,.5,{left:true,depth:KY*1.9},seat(.45))},
+  'calf:w':{'*':T(.75,.5,{left:true,depth:KY*1.6},seat(.17))},
+  'hipthrust:s':{hipthrust:T(.5,.05,{left:false,depth:KY*1.3},seat(.1)),phone:T(.5,-.2,{left:false,depth:KY*1.3},seat(.15))},
+  'bike:w':{cycle:T(.1,.5,{left:false,depth:KY*1.4},0),phone:T(0,1,{left:false,depth:KY*1.4},seat(.85))},
+  'rower:s':{erg:T(.25,0,{left:true,depth:over},-5),phone:T(.25,0,{left:true,depth:over},-5)}, // the rail seat is lower than a chair
+  'treadmill:n':{'*':T(0,0,{left:true,depth:over},seat(.23))},
+  'elliptical:n':{'*':T(0,0,{left:true,depth:over},seat(.32))},
+  'elliptical:s':{'*':T(0,0,{left:true,depth:over},seat(.32))},
+  'dip:e':{dip:T(-.5,.5,{left:true,depth:KY},seat(.7))},
+  'pullup:s':{pullup:T(0,-.05,{left:true},seat(1.05))},
+  'wallbars:e':{legraise:T(-1.75,.5,{left:false,depth:-KY*.5},seat(1.5))},
 }
 const table=(station:string)=>{
   const s=spots.find(s=>s.name===station)

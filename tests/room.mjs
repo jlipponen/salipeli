@@ -8,7 +8,7 @@ const out=process.env.OUT||'/tmp/salipeli-l2-caps'
 const base=process.env.DEV_URL||'http://localhost:5177'
 const map=JSON.parse(await readFile(new URL('../game/gym-240.json',import.meta.url)))
 await mkdir(out,{recursive:true})
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'})})
 const errors=[]
 try{
   const page=await browser.newPage({viewport:{width:1200,height:800}})

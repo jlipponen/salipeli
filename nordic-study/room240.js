@@ -6,7 +6,7 @@ import map from '../game/gym-240.json'
 import {makeKit} from './kit.js'
 import {trainingKit} from './training.js'
 import {gearKit} from './gear.js'
-import {paint,oak,vista,poster} from './surfaces.js'
+import {paint,oak,bricks,whiteboard} from './surfaces.js'
 import {develop,idPass} from './post.js'
 
 export const OX=760,OY=170,WORLD=[1760,1060],KX=37.46261,KY=17.52461
@@ -58,10 +58,11 @@ for(const [x0,z0,x1,z1] of [hall,back]){
  box(root,cx,-.094,cz,w+.02,.18,d+.02,oak2,.028)
 }
 box(root,14,-1.05,8,80,.17,60,'#b4bfbc').castShadow=false
-// Timber cladding on the cut-away faces: south and east of the hall, east of the back room.
+// White brick on the cut-away faces (south and east of the hall, east of the back room): no timber cladding.
 function cladding(x0,z0,x1,z1){
- const len=Math.hypot(x1-x0,z1-z0),n=Math.round(len/.129),alongX=z0===z1
- for(let j=0;j<n;j++){const f=(j+.5)/n;box(root,x0+(x1-x0)*f+(alongX?0:.012),-.571,z0+(z1-z0)*f+(alongX?.012:0),alongX?.089:.04,.6,alongX?.04:.089,timber,.007)}
+ const len=Math.hypot(x1-x0,z1-z0),alongX=z0===z1,px=draft?48:110
+ const m=plane(root,(x0+x1)/2+(alongX?0:.012),-.571,(z0+z1)/2+(alongX?.012:0),len,.6,paint(Math.round(len*px),Math.round(.6*px),(c,w,h)=>bricks(c,w,h,px)),alongX?0:H)
+ m.receiveShadow=true
 }
 cladding(-.5,17.5,29.5,17.5);cladding(29.5,5.5,29.5,17.5);cladding(10.5,-.5,10.5,5.5)
 {
@@ -69,46 +70,43 @@ cladding(-.5,17.5,29.5,17.5);cladding(29.5,5.5,29.5,17.5);cladding(10.5,-.5,10.5
  const f=plane(root,14.5,0,11.5,30,12,paint(30*px,12*px,(c,w,h)=>oak(c,w,h,50)));f.rotation.x=-H
  const b=plane(root,5,0,2.5,11,6,paint(11*px,6*px,(c,w,h)=>oak(c,w,h,25)));b.rotation.x=-H
 }
-const sceneView=paint(3200,1000,vista)
-function slats(p,start,end,y=HW/2,h=HW){
- box(p,(start+end)/2,y,-.143,end-start,h,.21,'#855c43')
- for(let a=start+.045;a<end;a+=.107)box(p,a,y,-.004,.081,h,.092,[oak2,'#dbad7c','#e1b88b','#cc9d71'][Math.floor(Math.abs(Math.sin(a*91.7))*4)],.006)
+// Walls: painted white brick everywhere (owner, 19 Dec): no wood panelling, no windows, no paintings.
+const brickTex=new Map()
+function brickWall(p,start,end,y=HW/2,h=HW){
+ const len=end-start,px=draft?48:120,key=[len.toFixed(2),h.toFixed(2)].join()
+ if(!brickTex.has(key))brickTex.set(key,paint(Math.round(len*px),Math.round(h*px),(c,w,hh)=>bricks(c,w,hh,px)))
+ box(p,(start+end)/2,y,-.143,len,h,.21,'#e9e6de')
+ plane(p,(start+end)/2,y,-.035,len,h,brickTex.get(key))
 }
-function glazing(p,start,len,height,n,bottom){
- const x=start+len/2
- plane(p,x,bottom+height/2,-.176,len,height,sceneView,0,true)
- for(let i=0;i<=n;i++){
-  let m=start+i*len/n
-  box(p,m,bottom+height*.5,-.054,.066,height,.221,dark,.006)
-  box(p,m,bottom+height*.5,.064,.045,height,.022,oak2,.003)
- }
- for(let j of [bottom,height*.755+bottom,height+bottom])box(p,x,j,-.04,len,.067,.22,graph,.005)
- box(p,x,bottom*.5,-.091,len,bottom,.24,bone);box(p,x,bottom,.021,len+.14,.089,.44,oak2,.012)
- const top=HW-(height+bottom);box(p,x,height+bottom+top/2,-.08,len,top,.32,graph)
+/** Aluminium-framed whiteboard on a wall; `title` and `lines` are marker writing. */
+function board(p,x,y,len,height,title,lines){
+ const px=draft?100:260
+ box(p,x,y,-.01,len+.08,height+.08,.05,'#aeb6b8',.012)
+ plane(p,x,y,.018,len,height,paint(Math.round(len*px),Math.round(height*px),(c,w,h)=>whiteboard(c,w,h,title,lines)))
+ box(p,x,y-height/2-.06,.05,len*.92,.04,.1,'#9aa3a5',.01)
+ for(const [dx,col] of [[-.3,'#1d4fa8'],[-.18,'#c0392b'],[-.06,'#1f7a4c']])cyl(p,x+len*.3+dx,y-height/2-.03,.06,.016,.11,col,'x')
 }
 function cap(p,len){
- box(p,len/2,HW-.06,.025,len,.13,.29,oak2,.006)
- box(p,len/2,.072,.021,len,.14,.1,oak2)
+ box(p,len/2,HW-.06,.025,len,.13,.29,'#f1eee6',.006)
+ box(p,len/2,.072,.021,len,.14,.1,'#d2cdc2')
  shadow(p,len/2,.072,len+6,.68,.006,.49)
 }
-function post(p,x){box(p,x,HW/2,.012,.17,HW,.185,timber,.009)}
 function mirror(p,start,len,bottom,height){
  const glassTex=paint(2048,256,(c,w,h)=>{
   const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#dfe9e8');gr.addColorStop(.6,'#c4d3d3');gr.addColorStop(1,'#b3c3c2');c.fillStyle=gr;c.fillRect(0,0,w,h)
   for(let i=0;i<18;i++){const x=i*w/18+40;c.fillStyle=`rgba(255,255,250,${.18+.12*(i%3)})`;c.beginPath();c.moveTo(x,0);c.lineTo(x+70+30*(i%2),0);c.lineTo(x-40,h);c.lineTo(x-110-30*(i%2),h);c.fill()}
   c.fillStyle='#9fb2b1';c.fillRect(0,h*.86,w,h*.14)
  })
- box(p,start+len/2,bottom+height/2,.0,len+.1,height+.1,.12,oak2,.01)
+ box(p,start+len/2,bottom+height/2,.0,len+.1,height+.1,.12,'#aab3b2',.01)
  const m=plane(p,start+len/2,bottom+height/2,.065,len,height,glassTex,0,true);m.material.color=new T.Color('#f4f8f6')
  for(let i=1;i<7;i++)box(p,start+i*len/7,bottom+height/2,.07,.014,height,.012,'#93a5a3')
- box(p,start+len/2,bottom-.03,.07,len+.16,.06,.14,timber,.01)
+ box(p,start+len/2,bottom-.03,.07,len+.16,.06,.14,'#b8bfbd',.01)
 }
-// Back room: north wall with logo, clock and posters; west wall with a window and wall bars.
+const blue='#1d4fa8',red='#c0392b',green='#1f7a4c',black2='#222'
+// Back room: north wall with logo and clock; west wall with a whiteboard (was a window) and wall bars.
 {
  const p=group(0,0,-.5,root)
- slats(p,-.5,5.95);slats(p,10.25,10.5);cap(p,11);post(p,-.5);post(p,10.42)
- box(p,8.1,1.55,-.122,4.3,HW,.23,bone)
- for(let i=0;i<3;i++){const x=6.9+i*1.2;box(p,x,1.95,.034,.85,1.2,.072,graph,.015);plane(p,x,1.95,.073,.793,1.15,paint(400,600,(c,w,h)=>poster(c,w,h,i)))}
+ brickWall(p,-.5,10.5);cap(p,11)
  const logo=paint(1120,500,(c,w,h)=>{
   c.fillStyle='#f7f2e3';c.fillRect(0,0,w,h);c.fillStyle='#203f38';c.beginPath();c.moveTo(65,315);c.lineTo(206,110);c.lineTo(349,315);c.closePath();c.fill();c.fillStyle='#fbf7ed';c.beginPath();c.moveTo(127,315);c.lineTo(204,202);c.lineTo(288,315);c.fill();c.fillStyle='#bc5e39';c.beginPath();c.arc(283,130,40,0,pi*2);c.fill();c.fillStyle='#203f38';c.font='900 266px Arial';c.fillText('SISU',383,315,660);c.font='600 57px Arial';c.fillText('V O I M A S A L I',389,402)
  })
@@ -120,21 +118,21 @@ function mirror(p,start,len,bottom,height){
 }
 {
  const p=group(-.5,0,5.5,root,H)
- slats(p,0,2.25);slats(p,5.75,6);cap(p,6);post(p,0);post(p,6)
- glazing(p,2.25,3.5,2.15,3,.45)
+ brickWall(p,0,6);cap(p,6)
+ board(p,4,1.6,3.3,1.35,'VENYTTELY',[['Lonkankoukistajat 2 × 45 s',blue],['Rintaranka rullalla 1 min',blue],['Takareidet 3 × 30 s',red],['Muista hengittää!',green,.9]])
 }
-// Hall: north wall with the mirror over the dumbbell racks and a lake window behind the bikes.
+// Hall: north wall with the mirror over the dumbbell racks and a whiteboard behind the bikes.
 {
  const p=group(10.5,0,5.5,root)
- slats(p,0,14.25,(2.42+HW)/2,HW-2.42);slats(p,0,14.25,.16,.32);slats(p,13.9,14.25);box(p,7,1.4,-.143,14,2.2,.21,'#855c43');cap(p,19);post(p,.08)
+ brickWall(p,0,19);cap(p,19)
  mirror(p,.1,13.8,.34,2.02)
- glazing(p,14.25,4.75,2.3,3,.32)
+ board(p,16.6,1.62,4.4,1.5,'ENNÄTYKSET',[['Raudo  maastaveto 230',black2],['Jonna  tempaus 72,5',black2],['Tiina  penkki 85',black2],['Kalle  "teoriassa" 300',red],['Tuula  kyykky 120',black2],['Pena  shaker 3 l',green]])
 }
-// Hall: west wall behind the platform, a long band of glazing for the low sun.
+// Hall: west wall behind the platform, one long whiteboard where the glazing was.
 {
  const p=group(-.5,0,17.5,root,H)
- slats(p,0,.6);slats(p,11.4,12);cap(p,12);post(p,0)
- glazing(p,.6,10.8,2.3,8,.32)
+ brickWall(p,0,12);cap(p,12)
+ board(p,6,1.62,10.4,1.5,'PÄIVÄN TREENI',[['A: Takakyykky 5 × 5',blue],['B: Penkki 4 × 8',blue],['C: Maastaveto 3 × 3',blue],['D: Leuanveto max',red],['E: Dipit 3 × 10',red],['Finisher: soutu 500 m',green],['Kaikki ylös!! ->  ↑↑↑',red,.9],['Ei tankoja lattialle >:(',black2,.85],['Magnesium = ok',green,.8]])
 }
 // ---------- Floor ----------
 // The platform danger segment (map type 'paint') is game logic only: nothing is painted on the floor (owner decision).
@@ -169,53 +167,56 @@ for(const o of objects.filter(o=>(o.type==='equipment'||o.type==='scenery')&&o.p
    const lanes=objects.filter(s=>s.type==='station'&&s.props.kind==='platform').map(s=>s.y-cz)
    g.longPlatform(q,o.height,o.width,lanes).forEach(()=>{})
    q.traverse(m=>{if(m.isMesh)m.userData.flat=true})
-   lanes.forEach((z,i)=>{const b=group(.72,.11,z,q,H);t.bar(b,.27,0,3);b.children.at(-1).userData.station=`platform-${i+1}`})
+   const laneX=objects.find(s=>s.type==='station'&&s.props.kind==='platform').x-cx
+   lanes.forEach((z,i)=>{const b=group(laneX+.22,.11,z,q,H);t.bar(b,.27,0,3);b.children.at(-1).userData.station=`platform-${i+1}`})
   },
   dumbbells:G=>{const q=at(G,cx,cz+.03);q.scale.z=.62;t.into(q);t.dumbbells(0,0,0,Math.floor((o.width-.4-.69)/.33))},
   flatbench:G=>{const q=at(G,use.x,cz);g.flatBench(q,1.5)},
   cable:G=>{
    if(model==='crossover')g.crossover(at(G,cx,cz),Math.min(o.width-.8,6.2))
-   else if(model==='high')g.highPulley(at(G,use.x,use.y-.85))
+   // Turned to face the camera (owner, 19 Dec): the stack stands behind the user, back to back with the low row.
+   else if(model==='high')g.highPulley(at(G,use.x,use.y+.7,pi))
    else g.lowRow(at(G,use.x,use.y-.6))
   },
   rack:G=>{
-   if(model==='stand'){g.squatStand(at(G,use.x,use.y-.3));return}
+   if(model==='stand'){g.squatStand(at(G,cx,use.y-.3));return}
    // Both cages open towards the camera (south) so the lifter stays visible in front of the uprights.
    const north=use.props.front==='n'
    t.into(G);t.squatRack(use.x,use.y+(north?.35:-.25),0)
-   g.plateTree(at(G,use.x+2,north?use.y+1.55:use.y-.55))
+   g.plateTree(at(G,use.x+2,north?use.y+1.15:use.y-.55))
   },
   // Stacks stand behind the user as seen from the camera.
-  pulldown:G=>{t.into(at(G,use.x,use.y-.1,0,.8));t.lat(0,0,0)},
-  shoulderpress:G=>g.shoulderPress(at(G,use.x,use.y,0,.9)),
+  // Turned 180° (owner, 19 Dec): the user sits facing the camera with the stack behind.
+  pulldown:G=>{t.into(at(G,use.x,use.y+.45,pi,.8));t.lat(0,0,0)},
+  shoulderpress:G=>g.shoulderPress(at(G,use.x,use.y+.25,pi,.9)),
   extension:G=>{t.into(at(G,use.x-.02,use.y-.33,0,.85));t.extension(0,0,0)},
-  press:G=>{
-   // Both read as plate-loaded sleds so the shared 'press' pose fits; the hack is more compact with leather pads.
-   const hack=model==='hack'
-   t.into(at(G,use.x,hack?use.y+.3:use.y-1,0,hack?.85:.95));t.legPress(0,0,0,hack?leather:sage)
-  },
+  press:G=>{t.into(at(G,use.x,use.y-1,0,.95));t.legPress(0,0,0,sage)},
+  // A real hack squat: the user stands on the footplate, back on the sled, facing the camera.
+  hack:G=>g.hack(at(G,use.x,use.y-.68,0,.75)),
   bench:G=>{
    const incline=model==='incline'
    if(use.props.front==='e'){t.into(G);t.benchPress(use.x-.4,use.y,0)}
    else {t.into(G);t.benchPress(use.x,Math.min(cz+.1,16.6),pi,incline?leather:sage,incline?.42:.041)}
   },
-  box:G=>g.storage(at(G,cx,cz+.35),o.width-.4),
+  box:G=>g.crate(at(G,cx,cz+.25),o.width-.3),
   bike:G=>g.bike(at(G,use.x,cz+.1)),
-  elliptical:G=>g.elliptical(at(G,cx,cz,-H)),
-  treadmill:G=>g.treadmill(at(G,cx+.1,cz,-H),3.4),
-  rower:G=>g.rower(at(G,cx,cz,-H),2.6),
+  // Cardio turned 180° (owner, 19 Dec): users face west, into the hall.
+  elliptical:G=>g.elliptical(at(G,cx,cz,H)),
+  treadmill:G=>g.treadmill(at(G,cx-.1,cz,H),3.4),
+  rower:G=>g.rower(at(G,cx,cz,H),2.6),
   dip:G=>g.dip(at(G,cx,cz)),
   pullup:G=>g.pullUp(at(G,cx,cz-.05),2.4),
   hipthrust:G=>g.hipThrust(at(G,cx,cz)),
   wallbars:G=>g.wallBars(at(G,-.32,cz),1.9),
-  abcrunch:G=>g.abCrunch(at(G,cx,cz,H)),
-  abbench:G=>g.abBench(at(G,cx,cz,H)),
-  calf:G=>g.calf(at(G,cx,cz,H)),
+  // Stretch room, east side: turned 180° (owner, 19 Dec) so the users face into the room.
+  abcrunch:G=>g.abCrunch(at(G,cx,cz,-H)),
+  abbench:G=>g.abBench(at(G,cx,cz,-H)),
+  calf:G=>g.calf(at(G,cx,cz,-H)),
  }[kind]
  if(!build)throw Error('No builder for '+kind)
  item(name,fp,build,{kind,model,flat:kind==='platform'})
 }
-// Glass partition between the back room and the hall, entrance door frame, plants.
+// Entrance door frame. The glass partition and the plants were removed (owner, 19 Dec).
 for(const w of objects.filter(o=>o.type==='wall'&&o.name==='glass')){
  const [a,b]=w.polyline,x0=a.x/32-.5,x1=b.x/32-.5,len=x1-x0,n=Math.round(len/1.25)
  item(`glass-${a.x/32}`,{i0:a.x/32,j0:5.5,w:len,h:1},G=>g.glass(at(G,x0,5.5),len,Array.from({length:n+1},(_,i)=>i*len/n)),{kind:'glass'})
@@ -226,7 +227,6 @@ for(const w of objects.filter(o=>o.type==='wall'&&o.name==='glass')){
  box(root,29.47,.01,(z0+z1)/2,.1,.03,z1-z0,'#aab3b0',.005)
  for(const z of [z0,z1])box(root,29.42,.08,z,.16,.16,.16,oak2,.02)
 }
-for(const [x,z,s] of [[6.5,-.12,.7],[22.5,17.1,.72],[10.6,17.1,.66]])item(`plant-${x}`,{i0:Math.round(x),j0:Math.round(z),w:1,h:1},G=>palm(x,z,s,G),{kind:'plant'})
 // ---------- Layers: flat parts stay in the background, the rest becomes atlas pieces ----------
 const box3=new T.Box3()
 for(const it of items){

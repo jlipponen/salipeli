@@ -1,6 +1,6 @@
 import { paintFace } from './faces'
 import { illustrate } from './athletes/figure'
-import { poseRig, isIdlePose, standRise, drinkAngle } from './sprites/pose'
+import { poseRig, isIdlePose, standRise, drinkAngle, drawAs } from './sprites/pose'
 import type { Point } from './sprites/pixels'
 
 type Paint = string | CanvasGradient
@@ -44,17 +44,19 @@ export function body(id:string,pose:string,frame:number,fatigue:number,resolutio
 }
 
 /** Also used for selection and results: crop the vector art before rasterising. */
-export function drawAthlete(c:CanvasRenderingContext2D,id:string,pose:string,frame:number,fatigue:number){
+export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,frame:number,fatigue:number){
+  // New machine moves borrow a body set-up (treadmill = walk, bench dumbbells = bench); the rig still knows the move.
+  const pose = drawAs(move)
   const [base,shirt,bulk] = cast[id] ?? cast.tuula
   const skin: Cloth = fatigue < 2 ? base : base===brown ? ['#ec9b79','#ba5c4b','#893538'] : ['#ffd1b0','#e89073','#ae4a41']
   const f = frame & 3, bob = [0,-1,0,1][f]
   const look = variants[id], shape = look?.as ?? id
-  const rig = poseRig(shape,pose,frame,fatigue,bulk)
+  const rig = poseRig(shape,move,frame,fatigue,bulk)
   const idle = isIdlePose(pose)
   const down = pose==='down', bench = pose==='bench', flex = pose==='flex', walking = pose==='walk'
   if(down)c.translate(0,-3)
   const convert = ([x,y]: Point):Point => [x*2.1,106.5-(35-y)*2.85]
-  const standing = !['bench','phone','down','press','extension','row','crunch'].includes(pose)
+  const standing = !['bench','phone','down','press','extension','row','crunch','pulldown','machinepress','machinecrunch','cycle','dip','pullup','legraise','hipthrust','situp'].includes(pose)
   const rise = standing ? standRise(shape) : 0
   const chest = plus(convert(rig.chest),0,down ? 8 : -2-rise)
   const hip = plus(convert(rig.hip),0,down ? 7 : -1-rise)
@@ -203,7 +205,7 @@ export function drawAthlete(c:CanvasRenderingContext2D,id:string,pose:string,fra
   farHand?.();nearHand?.()
   paintFace(c,face,shape,pose,frame,fatigue,look?.dye,look?.tone)
   if(rig.bar==='front')barbell()
-  if(pose==='raise'||pose==='overhead'||pose==='curl')for(const [,p] of arms){
+  if(pose==='raise'||pose==='overhead'||pose==='curl'||move==='dbpress')for(const [,p] of arms){
     steel(plus(p,-8,0),plus(p,8,0),2.4)
     for(const d of [-1,1])weight(plus(p,d*7,0),true,d)
   }

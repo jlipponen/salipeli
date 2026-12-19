@@ -16,19 +16,20 @@ const spec = {
   'ÄLÄ KULJE EDESTÄ': { name: 'strip', type: 'paint' },
   'Käsipainoteline 1': { name: 'dumbbells-1', type: 'station', kind: 'dumbbells', front: 's', stand: 'out' },
   'Käsipainoteline 2': { name: 'dumbbells-2', type: 'station', kind: 'dumbbells', front: 's', stand: 'out' },
-  'Tasapenkki 1': { name: 'flatbench-1', type: 'equipment', kind: 'flatbench' },
-  'Tasapenkki 2': { name: 'flatbench-2', type: 'equipment', kind: 'flatbench', front: 'e' },
+  'Tasapenkki 1': { name: 'flatbench-1', type: 'station', kind: 'flatbench', front: 'w' },
+  'Tasapenkki 2': { name: 'flatbench-2', type: 'station', kind: 'flatbench', front: 'e' },
   'Ristikkäistalja': { name: 'cable-cross', type: 'station', kind: 'cable', front: 's' },
   'Kyykkyhäkki 1': { name: 'rack-1', type: 'station', kind: 'rack' },
-  'Kyykkyhäkki 2': { name: 'rack-2', type: 'station', kind: 'rack' },
+  'Kyykkyhäkki 2': { name: 'rack-2', type: 'station', kind: 'rack', front: 'n' },
   'Kyykkyteline 1': { name: 'rack-3', type: 'station', kind: 'rack' },
-  'Ylätalja': { name: 'cable-high', type: 'station', kind: 'cable' },
-  'Alatalja': { name: 'cable-low', type: 'station', kind: 'cable' },
-  'Ylävetolaite': { name: 'pulldown', type: 'equipment', kind: 'pulldown' },
-  'Pystypunnerruslaite': { name: 'shoulderpress', type: 'equipment', kind: 'shoulderpress' },
-  'Reidenojennuslaite': { name: 'extension-1', type: 'station', kind: 'extension' },
-  'Hack-kyykkylaite': { name: 'press-hack', type: 'station', kind: 'press' },
-  'Jalkaprässi': { name: 'press-1', type: 'station', kind: 'press' },
+  // Machines face the camera where the owner turned them (19 Dec): approached from the north walkway.
+  'Ylätalja': { name: 'cable-high', type: 'station', kind: 'cable', front: 'n' },
+  'Alatalja': { name: 'cable-low', type: 'station', kind: 'cable', front: 's' },
+  'Ylävetolaite': { name: 'pulldown', type: 'station', kind: 'pulldown', front: 'n' },
+  'Pystypunnerruslaite': { name: 'shoulderpress', type: 'station', kind: 'shoulderpress', front: 'n' },
+  'Reidenojennuslaite': { name: 'extension-1', type: 'station', kind: 'extension', front: 'n' },
+  'Hack-kyykkylaite': { name: 'press-hack', type: 'station', kind: 'hack', front: 's' },
+  'Jalkaprässi': { name: 'press-1', type: 'station', kind: 'press', front: 's' },
   'Penkkipunnerrus 1': { name: 'bench-1', type: 'station', kind: 'bench' },
   'Penkkipunnerrus 2': { name: 'bench-2', type: 'station', kind: 'bench', front: 'n' },
   'Penkkipunnerrus 3': { name: 'bench-3', type: 'station', kind: 'bench', front: 'n' },
@@ -36,19 +37,27 @@ const spec = {
   'Penkkipunnerrus 5': { name: 'bench-5', type: 'station', kind: 'bench', front: 'n' },
   'Vinopenkki': { name: 'bench-incline', type: 'station', kind: 'bench' },
   'Varustelaatikko': { name: 'box', type: 'scenery', kind: 'box' },
-  'Kuntopyörä 1': { name: 'bike-1', type: 'equipment', kind: 'bike' },
-  'Kuntopyörä 2': { name: 'bike-2', type: 'equipment', kind: 'bike' },
-  'Cross-trainer 2': { name: 'elliptical-2', type: 'equipment', kind: 'elliptical' },
-  'Cross-trainer 1': { name: 'elliptical-1', type: 'equipment', kind: 'elliptical' },
-  'Juoksumatto': { name: 'treadmill', type: 'equipment', kind: 'treadmill' },
-  'Soutulaite': { name: 'rower', type: 'equipment', kind: 'rower' },
-  'Dippiteline': { name: 'dip', type: 'equipment', kind: 'dip' },
-  'Leuanvetoteline': { name: 'pullup', type: 'equipment', kind: 'pullup' },
-  'Lantionnostolaite': { name: 'hipthrust', type: 'equipment', kind: 'hipthrust' },
-  'Puolapuut': { name: 'wallbars', type: 'equipment', kind: 'wallbars', front: 'e', stand: 'out' },
-  'Vatsarutistuslaite': { name: 'abcrunch', type: 'equipment', kind: 'abcrunch' },
-  'Vatsapenkki': { name: 'abbench', type: 'equipment', kind: 'abbench' },
-  'Pohjelaite': { name: 'calf', type: 'equipment', kind: 'calf' },
+  'Kuntopyörä 1': { name: 'bike-1', type: 'station', kind: 'bike' },
+  'Kuntopyörä 2': { name: 'bike-2', type: 'station', kind: 'bike' },
+  'Cross-trainer 2': { name: 'elliptical-2', type: 'station', kind: 'elliptical' },
+  'Cross-trainer 1': { name: 'elliptical-1', type: 'station', kind: 'elliptical' },
+  'Juoksumatto': { name: 'treadmill', type: 'station', kind: 'treadmill' },
+  'Soutulaite': { name: 'rower', type: 'station', kind: 'rower' },
+  'Dippiteline': { name: 'dip', type: 'station', kind: 'dip' },
+  'Leuanvetoteline': { name: 'pullup', type: 'station', kind: 'pullup' },
+  'Lantionnostolaite': { name: 'hipthrust', type: 'station', kind: 'hipthrust' },
+  'Puolapuut': { name: 'wallbars', type: 'station', kind: 'wallbars', front: 'e', stand: 'out' },
+  'Vatsarutistuslaite': { name: 'abcrunch', type: 'station', kind: 'abcrunch' },
+  'Vatsapenkki': { name: 'abbench', type: 'station', kind: 'abbench' },
+  'Pohjelaite': { name: 'calf', type: 'station', kind: 'calf' },
+}
+// Owner rearrangement (19 Dec), in tiles [x, y, w, h]; overrides the PDF-derived box.
+const moved = {
+  'Nostolava': [0, 6, 3, 12], 'ÄLÄ KULJE EDESTÄ': [3, 6, 2, 10], 'Varustelaatikko': [3, 16, 5, 2],
+  'Kyykkyhäkki 2': [6, 10, 4, 2], 'Kyykkyteline 1': [6, 12, 2, 2],
+  'Ylätalja': [11, 10, 2, 2], 'Ylävetolaite': [15, 10, 3, 2], 'Pystypunnerruslaite': [22, 10, 2, 2],
+  'Alatalja': [11, 12, 2, 2], 'Reidenojennuslaite': [13, 12, 2, 1], 'Hack-kyykkylaite': [15, 12, 3, 2], 'Jalkaprässi': [19, 11, 3, 3],
+  'Penkkipunnerrus 2': [12, 16, 2, 2], 'Penkkipunnerrus 3': [16, 16, 2, 2], 'Penkkipunnerrus 4': [20, 16, 2, 2], 'Penkkipunnerrus 5': [24, 16, 2, 2],
 }
 // Not in the PDF: the mirror wall behind the dumbbells (owner-approved). The protein bar was removed (owner, 19 Dec).
 const extra = []
@@ -59,7 +68,7 @@ const box = it => {
   return [x0, y0, x1 - x0, y1 - y0]
 }
 const items = [
-  ...m.items.map(it => ({ label: it.label, ...spec[it.label], box: box(it) })),
+  ...m.items.map(it => ({ label: it.label, ...spec[it.label], box: moved[it.label] ?? box(it) })),
   ...extra,
 ]
 for (const it of items) if (!it.name) throw Error('No spec for ' + it.label)
@@ -108,9 +117,8 @@ const areas = [
   { name: 'weights', box: [8, 6, 17, 4] }, { name: 'machines', box: [8, 10, 15, 4] },
   { name: 'benches', box: [8, 14, 17, 4] }, { name: 'cardio', box: [23, 6, 7, 12] },
 ]
-// The glass wall between the back room and the hall blocks movement across row 5|6 except at the opening.
-const blocked = (a, b) => (a.y === BACK.h - 1 && b.y === BACK.h || b.y === BACK.h - 1 && a.y === BACK.h) &&
-  !(a.x >= opening[0] && a.x < opening[1] && b.x >= opening[0] && b.x < opening[1])
+// The glass partition between the back room and the hall was removed (owner, 19 Dec): the rooms are open.
+const blocked = () => false
 
 // Connectivity: every anchor must be reachable from the door through open floor.
 // Standing spots in front of shallow items stay walkable; anchors inside a machine footprint are goal-only.
@@ -138,7 +146,7 @@ if (process.argv.includes('--ascii')) {
       const k = K(x, y)
       row += !floor(x, y) ? ' ' : glyph.get(k) ?? (solid.has(k) ? '#' : k === K(start.x, start.y) ? 'S' : k === K(mirrorSpot.x, mirrorSpot.y) ? 'M' : zone.has(k) ? '!' : seen.has(k) ? '.' : '?')
     }
-    out += row + (y === BACK.h - 1 ? `   glass wall below, opening x ${opening[0]}..${opening[1] - 1}` : '') + '\n'
+    out += row + '\n'
   }
   console.log(out + '@ station  o NPC equipment  # solid  ! danger zones  S spawn/door  M mirror spot  ? unreachable')
   for (const a of anchors) console.log(`${a.name.padEnd(14)} ${a.type.padEnd(9)} (${a.x},${a.y}) front ${a.front}`)
@@ -154,7 +162,6 @@ const point = (name, type, { x, y }, props = {}) => ({ id: id++, name, type, poi
 const poly = (name, type, pts) => ({ id: id++, name, type, x: 0, y: 0, rotation: 0, visible: true, polyline: pts.map(([x, y]) => ({ x: x * TILE, y: y * TILE })) })
 const objects = [
   { id: id++, name: 'room', type: 'room', x: 0, y: 0, rotation: 0, visible: true, polygon: [[0, 0], [BACK.w, 0], [BACK.w, BACK.h], [W, BACK.h], [W, H], [0, H]].map(([x, y]) => ({ x: x * TILE, y: y * TILE })) },
-  poly('glass', 'wall', [[0, BACK.h], [opening[0], BACK.h]]), poly('glass', 'wall', [[opening[1], BACK.h], [BACK.w, BACK.h]]),
   poly('door', 'door', [[W, door[0]], [W, door[1]]]),
   point('start', 'spawn', start),
   ...items.filter(i => i.type !== 'paint').map(i => rect(i.name, i.type === 'scenery' ? 'scenery' : 'equipment', i.box, { kind: i.kind, label: i.label })),

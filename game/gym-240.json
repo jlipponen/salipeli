@@ -10,7 +10,7 @@
  "width": 30,
  "height": 18,
  "tilesets": [],
- "nextobjectid": 91,
+ "nextobjectid": 89,
  "nextlayerid": 2,
  "properties": [
   {
@@ -72,44 +72,6 @@
     },
     {
      "id": 2,
-     "name": "glass",
-     "type": "wall",
-     "x": 0,
-     "y": 0,
-     "rotation": 0,
-     "visible": true,
-     "polyline": [
-      {
-       "x": 0,
-       "y": 192
-      },
-      {
-       "x": 64,
-       "y": 192
-      }
-     ]
-    },
-    {
-     "id": 3,
-     "name": "glass",
-     "type": "wall",
-     "x": 0,
-     "y": 0,
-     "rotation": 0,
-     "visible": true,
-     "polyline": [
-      {
-       "x": 192,
-       "y": 192
-      },
-      {
-       "x": 352,
-       "y": 192
-      }
-     ]
-    },
-    {
-     "id": 4,
      "name": "door",
      "type": "door",
      "x": 0,
@@ -128,7 +90,7 @@
      ]
     },
     {
-     "id": 5,
+     "id": 3,
      "name": "start",
      "type": "spawn",
      "point": true,
@@ -139,12 +101,12 @@
      "properties": []
     },
     {
-     "id": 6,
+     "id": 4,
      "name": "platform",
      "type": "equipment",
      "x": 0,
      "y": 192,
-     "width": 64,
+     "width": 96,
      "height": 384,
      "rotation": 0,
      "visible": true,
@@ -162,7 +124,7 @@
      ]
     },
     {
-     "id": 7,
+     "id": 5,
      "name": "dumbbells-1",
      "type": "equipment",
      "x": 352,
@@ -185,7 +147,7 @@
      ]
     },
     {
-     "id": 8,
+     "id": 6,
      "name": "dumbbells-2",
      "type": "equipment",
      "x": 608,
@@ -208,7 +170,7 @@
      ]
     },
     {
-     "id": 9,
+     "id": 7,
      "name": "flatbench-1",
      "type": "equipment",
      "x": 352,
@@ -231,7 +193,7 @@
      ]
     },
     {
-     "id": 10,
+     "id": 8,
      "name": "flatbench-2",
      "type": "equipment",
      "x": 448,
@@ -254,7 +216,7 @@
      ]
     },
     {
-     "id": 11,
+     "id": 9,
      "name": "cable-cross",
      "type": "equipment",
      "x": 512,
@@ -277,7 +239,7 @@
      ]
     },
     {
-     "id": 12,
+     "id": 10,
      "name": "rack-1",
      "type": "equipment",
      "x": 192,
@@ -300,13 +262,13 @@
      ]
     },
     {
-     "id": 13,
+     "id": 11,
      "name": "rack-2",
      "type": "equipment",
      "x": 192,
-     "y": 288,
+     "y": 320,
      "width": 128,
-     "height": 96,
+     "height": 64,
      "rotation": 0,
      "visible": true,
      "properties": [
@@ -323,12 +285,12 @@
      ]
     },
     {
-     "id": 14,
+     "id": 12,
      "name": "rack-3",
      "type": "equipment",
-     "x": 160,
+     "x": 192,
      "y": 384,
-     "width": 96,
+     "width": 64,
      "height": 64,
      "rotation": 0,
      "visible": true,
@@ -346,12 +308,12 @@
      ]
     },
     {
-     "id": 15,
+     "id": 13,
      "name": "cable-high",
      "type": "equipment",
-     "x": 384,
-     "y": 288,
-     "width": 96,
+     "x": 352,
+     "y": 320,
+     "width": 64,
      "height": 64,
      "rotation": 0,
      "visible": true,
@@ -369,13 +331,13 @@
      ]
     },
     {
-     "id": 16,
+     "id": 14,
      "name": "pulldown",
      "type": "equipment",
-     "x": 512,
+     "x": 480,
      "y": 320,
      "width": 96,
-     "height": 32,
+     "height": 64,
      "rotation": 0,
      "visible": true,
      "properties": [
@@ -392,13 +354,13 @@
      ]
     },
     {
-     "id": 17,
+     "id": 15,
      "name": "shoulderpress",
      "type": "equipment",
-     "x": 640,
+     "x": 704,
      "y": 320,
-     "width": 96,
-     "height": 32,
+     "width": 64,
+     "height": 64,
      "rotation": 0,
      "visible": true,
      "properties": [
@@ -415,11 +377,11 @@
      ]
     },
     {
-     "id": 18,
+     "id": 16,
      "name": "cable-low",
      "type": "equipment",
      "x": 352,
-     "y": 352,
+     "y": 384,
      "width": 64,
      "height": 64,
      "rotation": 0,
@@ -438,7 +400,7 @@
      ]
     },
     {
-     "id": 19,
+     "id": 17,
      "name": "extension-1",
      "type": "equipment",
      "x": 416,
@@ -461,10 +423,10 @@
      ]
     },
     {
-     "id": 20,
+     "id": 18,
      "name": "press-hack",
      "type": "equipment",
-     "x": 512,
+     "x": 480,
      "y": 384,
      "width": 96,
      "height": 64,
@@ -474,7 +436,7 @@
       {
        "name": "kind",
        "type": "string",
-       "value": "press"
+       "value": "hack"
       },
       {
        "name": "label",
@@ -484,10 +446,10 @@
      ]
     },
     {
-     "id": 21,
+     "id": 19,
      "name": "press-1",
      "type": "equipment",
-     "x": 640,
+     "x": 608,
      "y": 352,
      "width": 96,
      "height": 96,
@@ -507,7 +469,7 @@
      ]
     },
     {
-     "id": 22,
+     "id": 20,
      "name": "bench-1",
      "type": "equipment",
      "x": 256,
@@ -530,10 +492,10 @@
      ]
     },
     {
-     "id": 23,
+     "id": 21,
      "name": "bench-2",
      "type": "equipment",
-     "x": 416,
+     "x": 384,
      "y": 512,
      "width": 64,
      "height": 64,
@@ -553,10 +515,10 @@
      ]
     },
     {
-     "id": 24,
+     "id": 22,
      "name": "bench-3",
      "type": "equipment",
-     "x": 544,
+     "x": 512,
      "y": 512,
      "width": 64,
      "height": 64,
@@ -576,7 +538,7 @@
      ]
     },
     {
-     "id": 25,
+     "id": 23,
      "name": "bench-4",
      "type": "equipment",
      "x": 640,
@@ -599,13 +561,13 @@
      ]
     },
     {
-     "id": 26,
+     "id": 24,
      "name": "bench-5",
      "type": "equipment",
      "x": 768,
-     "y": 480,
+     "y": 512,
      "width": 64,
-     "height": 96,
+     "height": 64,
      "rotation": 0,
      "visible": true,
      "properties": [
@@ -622,7 +584,7 @@
      ]
     },
     {
-     "id": 27,
+     "id": 25,
      "name": "bench-incline",
      "type": "equipment",
      "x": 896,
@@ -645,12 +607,12 @@
      ]
     },
     {
-     "id": 28,
+     "id": 26,
      "name": "box",
      "type": "scenery",
-     "x": 64,
+     "x": 96,
      "y": 512,
-     "width": 192,
+     "width": 160,
      "height": 64,
      "rotation": 0,
      "visible": true,
@@ -668,7 +630,7 @@
      ]
     },
     {
-     "id": 29,
+     "id": 27,
      "name": "bike-1",
      "type": "equipment",
      "x": 832,
@@ -691,7 +653,7 @@
      ]
     },
     {
-     "id": 30,
+     "id": 28,
      "name": "bike-2",
      "type": "equipment",
      "x": 896,
@@ -714,7 +676,7 @@
      ]
     },
     {
-     "id": 31,
+     "id": 29,
      "name": "elliptical-2",
      "type": "equipment",
      "x": 864,
@@ -737,7 +699,7 @@
      ]
     },
     {
-     "id": 32,
+     "id": 30,
      "name": "elliptical-1",
      "type": "equipment",
      "x": 864,
@@ -760,7 +722,7 @@
      ]
     },
     {
-     "id": 33,
+     "id": 31,
      "name": "treadmill",
      "type": "equipment",
      "x": 832,
@@ -783,7 +745,7 @@
      ]
     },
     {
-     "id": 34,
+     "id": 32,
      "name": "rower",
      "type": "equipment",
      "x": 864,
@@ -806,7 +768,7 @@
      ]
     },
     {
-     "id": 35,
+     "id": 33,
      "name": "dip",
      "type": "equipment",
      "x": 0,
@@ -829,7 +791,7 @@
      ]
     },
     {
-     "id": 36,
+     "id": 34,
      "name": "pullup",
      "type": "equipment",
      "x": 96,
@@ -852,7 +814,7 @@
      ]
     },
     {
-     "id": 37,
+     "id": 35,
      "name": "hipthrust",
      "type": "equipment",
      "x": 0,
@@ -875,7 +837,7 @@
      ]
     },
     {
-     "id": 38,
+     "id": 36,
      "name": "wallbars",
      "type": "equipment",
      "x": 0,
@@ -898,7 +860,7 @@
      ]
     },
     {
-     "id": 39,
+     "id": 37,
      "name": "abcrunch",
      "type": "equipment",
      "x": 256,
@@ -921,7 +883,7 @@
      ]
     },
     {
-     "id": 40,
+     "id": 38,
      "name": "abbench",
      "type": "equipment",
      "x": 256,
@@ -944,7 +906,7 @@
      ]
     },
     {
-     "id": 41,
+     "id": 39,
      "name": "calf",
      "type": "equipment",
      "x": 256,
@@ -967,10 +929,10 @@
      ]
     },
     {
-     "id": 42,
+     "id": 40,
      "name": "strip",
      "type": "paint",
-     "x": 64,
+     "x": 96,
      "y": 192,
      "width": 64,
      "height": 320,
@@ -985,7 +947,7 @@
      ]
     },
     {
-     "id": 43,
+     "id": 41,
      "name": "mirror",
      "type": "mirror",
      "x": 352,
@@ -997,7 +959,7 @@
      "properties": []
     },
     {
-     "id": 44,
+     "id": 42,
      "name": "mirror",
      "type": "prop",
      "point": true,
@@ -1014,7 +976,7 @@
      ]
     },
     {
-     "id": 45,
+     "id": 43,
      "name": "dumbbells-1",
      "type": "station",
      "point": true,
@@ -1041,7 +1003,7 @@
      ]
     },
     {
-     "id": 46,
+     "id": 44,
      "name": "dumbbells-2",
      "type": "station",
      "point": true,
@@ -1068,9 +1030,9 @@
      ]
     },
     {
-     "id": 47,
+     "id": 45,
      "name": "flatbench-1",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 352,
      "y": 224,
@@ -1090,9 +1052,9 @@
      ]
     },
     {
-     "id": 48,
+     "id": 46,
      "name": "flatbench-2",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 480,
      "y": 224,
@@ -1112,7 +1074,7 @@
      ]
     },
     {
-     "id": 49,
+     "id": 47,
      "name": "cable-cross",
      "type": "station",
      "point": true,
@@ -1134,7 +1096,7 @@
      ]
     },
     {
-     "id": 50,
+     "id": 48,
      "name": "rack-1",
      "type": "station",
      "point": true,
@@ -1156,12 +1118,12 @@
      ]
     },
     {
-     "id": 51,
+     "id": 49,
      "name": "rack-2",
      "type": "station",
      "point": true,
      "x": 224,
-     "y": 288,
+     "y": 320,
      "rotation": 0,
      "visible": true,
      "properties": [
@@ -1178,7 +1140,7 @@
      ]
     },
     {
-     "id": 52,
+     "id": 50,
      "name": "rack-3",
      "type": "station",
      "point": true,
@@ -1200,11 +1162,11 @@
      ]
     },
     {
-     "id": 53,
+     "id": 51,
      "name": "cable-high",
      "type": "station",
      "point": true,
-     "x": 416,
+     "x": 352,
      "y": 320,
      "rotation": 0,
      "visible": true,
@@ -1217,16 +1179,16 @@
       {
        "name": "front",
        "type": "string",
-       "value": "s"
+       "value": "n"
       }
      ]
     },
     {
-     "id": 54,
+     "id": 52,
      "name": "pulldown",
-     "type": "use",
+     "type": "station",
      "point": true,
-     "x": 544,
+     "x": 512,
      "y": 320,
      "rotation": 0,
      "visible": true,
@@ -1244,11 +1206,11 @@
      ]
     },
     {
-     "id": 55,
+     "id": 53,
      "name": "shoulderpress",
-     "type": "use",
+     "type": "station",
      "point": true,
-     "x": 672,
+     "x": 704,
      "y": 320,
      "rotation": 0,
      "visible": true,
@@ -1266,12 +1228,12 @@
      ]
     },
     {
-     "id": 56,
+     "id": 54,
      "name": "cable-low",
      "type": "station",
      "point": true,
      "x": 352,
-     "y": 384,
+     "y": 416,
      "rotation": 0,
      "visible": true,
      "properties": [
@@ -1288,7 +1250,7 @@
      ]
     },
     {
-     "id": 57,
+     "id": 55,
      "name": "extension-1",
      "type": "station",
      "point": true,
@@ -1310,33 +1272,33 @@
      ]
     },
     {
-     "id": 58,
+     "id": 56,
      "name": "press-hack",
      "type": "station",
      "point": true,
-     "x": 544,
-     "y": 384,
+     "x": 512,
+     "y": 416,
      "rotation": 0,
      "visible": true,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "press"
+       "value": "hack"
       },
       {
        "name": "front",
        "type": "string",
-       "value": "n"
+       "value": "s"
       }
      ]
     },
     {
-     "id": 59,
+     "id": 57,
      "name": "press-1",
      "type": "station",
      "point": true,
-     "x": 672,
+     "x": 640,
      "y": 416,
      "rotation": 0,
      "visible": true,
@@ -1354,7 +1316,7 @@
      ]
     },
     {
-     "id": 60,
+     "id": 58,
      "name": "bench-1",
      "type": "station",
      "point": true,
@@ -1376,11 +1338,11 @@
      ]
     },
     {
-     "id": 61,
+     "id": 59,
      "name": "bench-2",
      "type": "station",
      "point": true,
-     "x": 416,
+     "x": 384,
      "y": 512,
      "rotation": 0,
      "visible": true,
@@ -1398,11 +1360,11 @@
      ]
     },
     {
-     "id": 62,
+     "id": 60,
      "name": "bench-3",
      "type": "station",
      "point": true,
-     "x": 544,
+     "x": 512,
      "y": 512,
      "rotation": 0,
      "visible": true,
@@ -1420,7 +1382,7 @@
      ]
     },
     {
-     "id": 63,
+     "id": 61,
      "name": "bench-4",
      "type": "station",
      "point": true,
@@ -1442,12 +1404,12 @@
      ]
     },
     {
-     "id": 64,
+     "id": 62,
      "name": "bench-5",
      "type": "station",
      "point": true,
      "x": 768,
-     "y": 480,
+     "y": 512,
      "rotation": 0,
      "visible": true,
      "properties": [
@@ -1464,7 +1426,7 @@
      ]
     },
     {
-     "id": 65,
+     "id": 63,
      "name": "bench-incline",
      "type": "station",
      "point": true,
@@ -1486,9 +1448,9 @@
      ]
     },
     {
-     "id": 66,
+     "id": 64,
      "name": "bike-1",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 832,
      "y": 192,
@@ -1508,9 +1470,9 @@
      ]
     },
     {
-     "id": 67,
+     "id": 65,
      "name": "bike-2",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 896,
      "y": 192,
@@ -1530,9 +1492,9 @@
      ]
     },
     {
-     "id": 68,
+     "id": 66,
      "name": "elliptical-2",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 896,
      "y": 320,
@@ -1552,9 +1514,9 @@
      ]
     },
     {
-     "id": 69,
+     "id": 67,
      "name": "elliptical-1",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 896,
      "y": 352,
@@ -1574,9 +1536,9 @@
      ]
     },
     {
-     "id": 70,
+     "id": 68,
      "name": "treadmill",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 864,
      "y": 416,
@@ -1596,9 +1558,9 @@
      ]
     },
     {
-     "id": 71,
+     "id": 69,
      "name": "rower",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 896,
      "y": 448,
@@ -1618,9 +1580,9 @@
      ]
     },
     {
-     "id": 72,
+     "id": 70,
      "name": "dip",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 32,
      "y": 0,
@@ -1640,9 +1602,9 @@
      ]
     },
     {
-     "id": 73,
+     "id": 71,
      "name": "pullup",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 128,
      "y": 0,
@@ -1662,9 +1624,9 @@
      ]
     },
     {
-     "id": 74,
+     "id": 72,
      "name": "hipthrust",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 0,
      "y": 64,
@@ -1684,9 +1646,9 @@
      ]
     },
     {
-     "id": 75,
+     "id": 73,
      "name": "wallbars",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 64,
      "y": 128,
@@ -1711,9 +1673,9 @@
      ]
     },
     {
-     "id": 76,
+     "id": 74,
      "name": "abcrunch",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 256,
      "y": 0,
@@ -1733,9 +1695,9 @@
      ]
     },
     {
-     "id": 77,
+     "id": 75,
      "name": "abbench",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 256,
      "y": 64,
@@ -1755,9 +1717,9 @@
      ]
     },
     {
-     "id": 78,
+     "id": 76,
      "name": "calf",
-     "type": "use",
+     "type": "station",
      "point": true,
      "x": 256,
      "y": 128,
@@ -1777,11 +1739,11 @@
      ]
     },
     {
-     "id": 79,
+     "id": 77,
      "name": "platform-1",
      "type": "station",
      "point": true,
-     "x": 32,
+     "x": 64,
      "y": 256,
      "rotation": 0,
      "visible": true,
@@ -1799,11 +1761,11 @@
      ]
     },
     {
-     "id": 80,
+     "id": 78,
      "name": "platform-2",
      "type": "station",
      "point": true,
-     "x": 32,
+     "x": 64,
      "y": 352,
      "rotation": 0,
      "visible": true,
@@ -1821,11 +1783,11 @@
      ]
     },
     {
-     "id": 81,
+     "id": 79,
      "name": "platform-3",
      "type": "station",
      "point": true,
-     "x": 32,
+     "x": 64,
      "y": 448,
      "rotation": 0,
      "visible": true,
@@ -1843,10 +1805,10 @@
      ]
     },
     {
-     "id": 82,
+     "id": 80,
      "name": "zone-1",
      "type": "hazard",
-     "x": 64,
+     "x": 96,
      "y": 224,
      "width": 64,
      "height": 96,
@@ -1861,10 +1823,10 @@
      ]
     },
     {
-     "id": 83,
+     "id": 81,
      "name": "zone-2",
      "type": "hazard",
-     "x": 64,
+     "x": 96,
      "y": 320,
      "width": 64,
      "height": 96,
@@ -1879,10 +1841,10 @@
      ]
     },
     {
-     "id": 84,
+     "id": 82,
      "name": "zone-3",
      "type": "hazard",
-     "x": 64,
+     "x": 96,
      "y": 416,
      "width": 64,
      "height": 96,
@@ -1897,7 +1859,7 @@
      ]
     },
     {
-     "id": 85,
+     "id": 83,
      "name": "backroom",
      "type": "area",
      "x": 0,
@@ -1909,7 +1871,7 @@
      "properties": []
     },
     {
-     "id": 86,
+     "id": 84,
      "name": "lifting",
      "type": "area",
      "x": 0,
@@ -1921,7 +1883,7 @@
      "properties": []
     },
     {
-     "id": 87,
+     "id": 85,
      "name": "weights",
      "type": "area",
      "x": 256,
@@ -1933,7 +1895,7 @@
      "properties": []
     },
     {
-     "id": 88,
+     "id": 86,
      "name": "machines",
      "type": "area",
      "x": 256,
@@ -1945,7 +1907,7 @@
      "properties": []
     },
     {
-     "id": 89,
+     "id": 87,
      "name": "benches",
      "type": "area",
      "x": 256,
@@ -1957,7 +1919,7 @@
      "properties": []
     },
     {
-     "id": 90,
+     "id": 88,
      "name": "cardio",
      "type": "area",
      "x": 736,

@@ -19,19 +19,23 @@ export function gymBackdrop(){
   c.fillStyle='#e4ddcc';c.fillRect(0,0,1760,540);wash()
   // World window: the hall, with its back wall at the top of the screen.
   const S=1.32,X=-262,Y=-310
-  void Promise.all([...room.background.map(b=>image(b.file)),...room.pages.map(p=>image(p.file))]).then(images=>{
+  // Paint the room small and scale it up: the upscale is the soft focus (no per-draw blur filter, which is slow).
+  const paintRoom=()=>void Promise.all([...room.background.map(b=>image(b.file)),...room.pages.map(p=>image(p.file))]).then(images=>{
     const bg=images.slice(0,room.background.length),pages=images.slice(room.background.length)
     if(bg.some(i=>!i))return
-    c.save();c.fillStyle='#e4ddcc';c.fillRect(0,0,1760,540)
-    c.filter='blur(1.4px) saturate(.9)'
-    c.translate(X,Y);c.scale(S,S)
-    room.background.forEach((b,i)=>c.drawImage(bg[i]!,b.x,b.y,b.w+1,b.h+1))
+    const small=document.createElement('canvas'),k=.3;small.width=Math.round(1760*k);small.height=Math.round(540*k)
+    const g=small.getContext('2d')!
+    g.fillStyle='#e4ddcc';g.fillRect(0,0,small.width,small.height)
+    g.scale(k,k);g.translate(X,Y);g.scale(S,S)
+    room.background.forEach((b,i)=>g.drawImage(bg[i]!,b.x,b.y,b.w+1,b.h+1))
     for(const p of room.pieces){
       const page=pages[p.page],f=(room.pages[p.page].atlas.frames as Record<string,{frame:{x:number;y:number;w:number;h:number}}>)[p.frame]
-      if(page&&f)c.drawImage(page,f.frame.x,f.frame.y,f.frame.w,f.frame.h,p.x,p.y,p.w,p.h)
+      if(page&&f)g.drawImage(page,f.frame.x,f.frame.y,f.frame.w,f.frame.h,p.x,p.y,p.w,p.h)
     }
-    c.restore();wash()
+    c.imageSmoothingQuality='high';c.drawImage(small,0,0,1760,540);wash()
   })
+  // After the page has loaded: the menu is usable at once with the plain wash.
+  if(document.readyState==='complete')setTimeout(paintRoom,0);else addEventListener('load',()=>setTimeout(paintRoom,0),{once:true})
   return a
 }
 

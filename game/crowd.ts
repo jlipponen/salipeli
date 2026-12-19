@@ -10,7 +10,7 @@ export type Visitor={id:Role;pos:Point;path:Point[];state:State;until:number;sta
   /** Sets done in the current block, and the station the previous block used. */
   sets:number;last:string}
 // Resting spots spread over the hall and the back room (open floor, never a standing spot or the strip).
-export const spots=[{x:5,y:8},{x:4,y:14},{x:6,y:15},{x:10,y:9},{x:17,y:9},{x:22,y:9},{x:15,y:11},{x:19,y:12},{x:12,y:13},{x:11,y:15},{x:16,y:14},{x:22,y:15},{x:26,y:9},{x:27,y:15},{x:4,y:2},{x:6,y:3}]
+export const spots=[{x:5,y:8},{x:6,y:9},{x:6,y:15},{x:10,y:9},{x:17,y:9},{x:22,y:9},{x:18,y:11},{x:22,y:12},{x:13,y:14},{x:11,y:15},{x:16,y:14},{x:22,y:15},{x:26,y:9},{x:27,y:15},{x:4,y:2},{x:6,y:3}]
 for(const s of spots)if(!passable(s))throw Error(`Rest spot ${s.x},${s.y} is not open floor`)
 
 // Everything a visitor may use: player stations (except the platform lanes) and NPC equipment.
@@ -64,7 +64,7 @@ const homes=Object.fromEntries(roles.map(r=>{
 })) as Record<Role,Point[]>
 // Poses on NPC equipment the room art has no stance for: cardio keeps walking cadence, calisthenics hangs or stands.
 const lying=new Set(['bench','press','row','extension','phone'])
-const onKind:Record<string,string>={treadmill:'walk',elliptical:'walk',flatbench:'bench',pullup:'stretch-reach',wallbars:'stretch-reach',dip:'pose-lat'}
+const onKind:Record<string,string>={treadmill:'walk',elliptical:'walk',wallbars:'stretch-reach'}
 const lines=fi.npc as Record<string,string|string[]|string[][]>
 const chatter=fi.npc.chat as string[][]
 const claimed=new Set<number>(all.map(s=>key(s)))

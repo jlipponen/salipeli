@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 import {readFile} from 'node:fs/promises'
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'})})
 try {
   const page=await browser.newPage({viewport:{width:1648,height:1030}})
   const rooms=[['01-gym-art','A','Pixel arcade'],['02-diorama','B','Sports diorama'],['03-comic','C','Inked sports comic'],['04-nordic','D','Nordic daylight']]

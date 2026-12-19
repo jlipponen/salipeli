@@ -36,6 +36,8 @@ export function shoulderAt(rig: Rig, i: number, bulk: number): Point {
 }
 // Rig units are 2.1 px across and 2.85 px down. Limb lengths in logical pixels.
 const UX = 2.1, UY = 2.85, UPPER = 15, FORE = 14.5, THIGH = 18.5, SHIN = 18
+/** How athlete.ts draws a pose: new machine moves borrow an existing body set-up (props aside). */
+export const drawAs = (pose: string) => ({run:'walk',crosstrainer:'walk',erg:'row',dbpress:'bench'} as Record<string,string>)[pose] ?? pose
 /** Two-bone solve: the hand (or foot) is clamped to the reach, the joint bends to `side`
  * (+1 bends to the left of the shoulder→hand direction on screen, -1 to the right). */
 export function joint(a: Point, b: Point, side: number, l1 = UPPER, l2 = FORE): Chain {
@@ -399,6 +401,105 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       rig.cable = [8.6,0]
       break
     }
+    // ---- Machines added for the whole floor (owner, 19 Dec). Hands are solved with joint() so the arms keep length.
+    case 'dbpress': {
+      // The flat-bench press with a dumbbell in each hand (athlete.ts draws them): the bench rig without a bar.
+      const r = poseRig(id,'bench',f,fatigue,bulk); delete r.bar; return r
+    }
+    case 'pulldown': case 'machinepress': case 'machinecrunch': {
+      // Upright on a machine seat: knees forward, feet down.
+      rig.hip = [-3,24]
+      rig.legs = [[[4,25],[5,33]],[[8,24],[9.5,32]]]
+      if (pose === 'machinecrunch') {
+        const t = beat(0,.5,1,.5)
+        rig.chest = [-2+5*t,16+3*t]; rig.face = [0+7*t,9+5*t+tremor*.3]
+        const h: Point = [rig.chest[0]+3.5,rig.chest[1]-2.5]
+        for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[h[0]+i*1.2,h[1]-i*.4],-1)
+        break
+      }
+      rig.chest = [-2,16]; rig.face = [0,8.6+tremor*.3]
+      // Pulldown: bar from overhead to the chest; machine press: handles from the shoulders to overhead.
+      const t = pose === 'pulldown' ? beat(0,.5,1,.5) : beat(1,.5,0,.5)
+      for (const i of [0,1]) {
+        const top: Point = [1+i*1.2,6.4-i*.4], low: Point = [3.4+i*1.2,15.8-i*.4]
+        rig.arms[i] = joint(shoulderAt(rig,i,bulk),[top[0]+(low[0]-top[0])*t,top[1]+(low[1]-top[1])*t],1,UPPER*1.05,FORE*1.05)
+      }
+      if (pose === 'pulldown') rig.cable = [2.4,-1.5]
+      break
+    }
+    case 'hack': {
+      // Squat depth on the sled, hands on the shoulder pads; no bar.
+      const depth = beat(0,4,8,5)
+      rig.hip = [-Math.floor(depth/3),Math.min(29,22+depth)]
+      stand(Math.floor(depth/3)-1,15+depth,Math.floor(depth/3)-1)
+      rig.legs = planted(strideWidth + 2,Math.floor(depth/3))
+      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[rig.chest[0]+2.2+i*1.4,rig.chest[1]-3.2],-1)
+      break
+    }
+    case 'cycle': {
+      rig.hip = [-3,22]
+      rig.chest = [1.5,15.2]; rig.face = [4.6,8.4+tremor*.3]
+      const a = f*Math.PI/2
+      for (const i of [0,1]) {
+        const b = a+i*Math.PI, foot: Point = [3+2.6*Math.cos(b),30.2+2.6*Math.sin(b)]
+        const root: Point = [rig.hip[0]+(i?1:-1)*.6,rig.hip[1]]
+        rig.legs[i] = joint(root,foot,-1,THIGH,SHIN)
+        rig.arms[i] = joint(shoulderAt(rig,i,bulk),[9+i*1.2,16.6-i*.4],-1)
+      }
+      break
+    }
+    case 'dip': {
+      const d = beat(0,2.4,4.4,2.4)
+      rig.hip = [-1,21+d]
+      rig.chest = [.4,14+d]; rig.face = [1.6,6.2+d+tremor*.3]
+      rig.legs = [[[-2.5,27+d],[-7,29.5+d]],[[-1,26.5+d],[-5.6,29+d]]]
+      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[2.2+i*1.2,21.2-i*.4],-1)
+      break
+    }
+    case 'pullup': case 'legraise': {
+      // Hanging from a bar (pull-up) or the top rung (wall bars), hands overhead.
+      const up = pose === 'pullup' ? beat(0,2.6,5,2.6) : 0
+      rig.chest = [0,18-up]; rig.face = [.8,10.6-up+tremor*.3]
+      rig.hip = [-.4,24.6-up]
+      if (pose === 'pullup') rig.legs = [[[-1.6,29.4-up],[-4.6,33-up]],[[-.4,29-up],[-3.4,32.4-up]]]
+      else {
+        const r = beat(0,.55,1,.55)
+        rig.legs = [[[-.4+5*r,29.4-3.6*r],[-.6+10.6*r,33.4-9.2*r]],[[.6+5*r,29-3.6*r],[.4+10.6*r,33-9.2*r]]]
+      }
+      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[-1.4+i*3,6.2-i*.4],1,UPPER*1.12,FORE*1.12)
+      break
+    }
+    case 'hipthrust': {
+      // Shoulders on the bench, feet planted, hips drive up; hands hold the bar on the hips.
+      const r = beat(0,.55,1,.55)
+      rig.chest = [-7,24.5-1.6*r]; rig.face = [-12.6,21.6-.6*r]
+      rig.hip = [1,30.5-5.2*r]
+      rig.span = 3
+      rig.legs = [[[7.6,27.2-1.8*r],[9.4,33]],[[9,26.8-1.8*r],[11,32.4]]]
+      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[rig.hip[0]-1+i*1.4,rig.hip[1]-2.4],-1)
+      break
+    }
+    case 'situp': {
+      // Decline bench: from lying back (head low, left) to sitting up; hands crossed on the chest.
+      const t = beat(0,.5,1,.5)
+      rig.hip = [3,25]
+      rig.chest = [-5+7*t,26-8*t]; rig.face = [-11.4+13*t,25-13.4*t]
+      rig.span = 3
+      rig.legs = [[[9,21],[13.6,25.6]],[[10.2,20.4],[14.6,25]]]
+      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[rig.chest[0]+2.4+i*1.2,rig.chest[1]+1],-1)
+      break
+    }
+    case 'calfraise': {
+      // Shoulders under the pads, the whole body rises onto the toes.
+      const r = beat(0,.6,1,.6)*1.6
+      rig.hip = [0,21.6-r]
+      stand(0,14.6-r,.6)
+      rig.legs = [[[-strideWidth+.8,26.7-r],[-strideWidth+.2,33-r*.6]],[[strideWidth,26-r],[strideWidth+.6,31.6-r*.6]]]
+      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[rig.chest[0]+(i?1.6:-.6),rig.chest[1]-3],-1)
+      break
+    }
+    case 'run': case 'crosstrainer': return poseRig(id,'walk',f,fatigue,bulk)
+    case 'erg': return poseRig(id,'row',f,fatigue,bulk)
     default: {
       const bob = wave*(fatigue>=2?.6:.24)
       const lean = id==='tiina'||id==='jonna'||id==='mirror' ? -1.4 : id==='make' ? 0 : .9

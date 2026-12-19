@@ -11,5 +11,20 @@
   { "id": "row",       "station": "cable",     "groups": ["pull"],         "base": 60,  "mobility": 2, "c": 0.5,  "k": 0.8,  "s": 0.3 },
   { "id": "twist",     "station": "cable",     "groups": ["core"],         "base": 30,  "mobility": 3, "c": 0.4,  "k": 0.7,  "s": 0.3 },
   { "id": "crunch",    "station": "cable",     "groups": ["core"],         "base": 40,  "mobility": 1, "c": 0.45, "k": 0.65, "s": 0.3 },
-  { "id": "extension", "station": "extension", "groups": ["legs"],         "base": 60,  "mobility": 1, "c": 0.35, "k": 0.6,  "s": 0.3 }
+  { "id": "extension", "station": "extension", "groups": ["legs"],         "base": 60,  "mobility": 1, "c": 0.35, "k": 0.6,  "s": 0.3 },
+  { "id": "dbpress",   "station": "flatbench", "groups": ["push"],         "base": 30,  "mobility": 2, "c": 0.5,  "k": 0.8,  "s": 0.8 },
+  { "id": "pulldown",  "station": "pulldown",  "groups": ["pull"],         "base": 60,  "mobility": 2, "c": 0.5,  "k": 0.8,  "s": 0.4 },
+  { "id": "machinepress", "station": "shoulderpress", "groups": ["push"],  "base": 50,  "mobility": 2, "c": 0.5,  "k": 0.75, "s": 0.4 },
+  { "id": "hack",      "station": "hack",      "groups": ["legs"],         "base": 120, "mobility": 3, "c": 0.7,  "k": 0.9,  "s": 1 },
+  { "id": "cycle",     "station": "bike",      "groups": ["legs"],         "base": 20,  "mobility": 1, "c": 0.4,  "k": 0.5,  "s": 0 },
+  { "id": "crosstrainer", "station": "elliptical", "groups": ["legs"],     "base": 20,  "mobility": 1, "c": 0.4,  "k": 0.5,  "s": 0 },
+  { "id": "run",       "station": "treadmill", "groups": ["legs"],         "base": 20,  "mobility": 1, "c": 0.45, "k": 0.5,  "s": 0 },
+  { "id": "erg",       "station": "rower",     "groups": ["pull", "legs"], "base": 20,  "mobility": 2, "c": 0.5,  "k": 0.6,  "s": 0 },
+  { "id": "dip",       "station": "dip",       "groups": ["push"],         "base": 20,  "mobility": 3, "c": 0.5,  "k": 0.8,  "s": 1 },
+  { "id": "pullup",    "station": "pullup",    "groups": ["pull"],         "base": 20,  "mobility": 3, "c": 0.55, "k": 0.9,  "s": 1.2 },
+  { "id": "hipthrust", "station": "hipthrust", "groups": ["legs"],         "base": 100, "mobility": 2, "c": 0.6,  "k": 0.8,  "s": 0.8 },
+  { "id": "legraise",  "station": "wallbars",  "groups": ["core"],         "base": 10,  "mobility": 4, "c": 0.45, "k": 0.7,  "s": 0.6 },
+  { "id": "machinecrunch", "station": "abcrunch", "groups": ["core"],      "base": 40,  "mobility": 1, "c": 0.4,  "k": 0.6,  "s": 0.2 },
+  { "id": "situp",     "station": "abbench",   "groups": ["core"],         "base": 10,  "mobility": 2, "c": 0.35, "k": 0.6,  "s": 0.2 },
+  { "id": "calfraise", "station": "calf",      "groups": ["legs"],         "base": 80,  "mobility": 1, "c": 0.35, "k": 0.6,  "s": 0.3 }
 ]

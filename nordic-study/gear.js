@@ -274,6 +274,29 @@ function storage(P,len){
  }
  shadow(P,0,0,len*1.1,1.5)
 }
+/** Plain low wooden crate with a black military stencil on the front: "HERWANNAN HAUISKÄÄNTÖ". */
+function crate(P,len){
+ const d=.9,h=.46,wood='#c9a173'
+ box(P,0,h/2,0,len,h,d,wood,.02)
+ // Planks and corner battens, no gear on top.
+ for(let i=0;i<4;i++)box(P,0,.06+i*h/4,d/2+.004,len-.02,.012,.006,'#a98258')
+ for(const s of both){box(P,s*(len/2-.05),h/2,d/2+.012,.1,h,.024,'#b78f62',.006);box(P,s*(len/2+.006),h/2,0,.024,h,d-.02,'#b78f62',.006)}
+ box(P,0,h+.008,0,len+.02,.016,d+.02,'#d2ab7c',.006)
+ for(let i=1;i<6;i++)box(P,-len/2+i*len/6,h+.018,0,.012,.004,d,'#a98258')
+ const text=paint(2400,240,(c,w,hh)=>{
+  c.clearRect(0,0,w,hh)
+  c.fillStyle='#141414';c.font=`900 ${hh*.78}px "Arial Black","Impact",sans-serif`;c.textAlign='center';c.textBaseline='middle'
+  c.fillText('HERWANNAN HAUISKÄÄNTÖ',w/2,hh*.55,w*.94)
+  // Stencil bridges and a worn spray edge.
+  c.globalCompositeOperation='destination-out'
+  const m=c.measureText('HERWANNAN HAUISKÄÄNTÖ'),span=Math.min(m.width,w*.94),x0=(w-span)/2
+  for(let i=0;i<22;i++){const x=x0+(i+.5)*span/21;c.fillRect(x-4,hh*.48,8,hh*.1)}
+  for(let i=0;i<600;i++){c.fillRect(Math.random()*w,Math.random()*hh,2,2)}
+ })
+ text.premultiplyAlpha=false
+ const m=plane(P,0,h*.52,d/2+.03,len*.9,h*.62,text);m.material.transparent=true;m.material.alphaTest=.3
+ shadow(P,0,0,len*1.1,1.5)
+}
 function glass(P,len,posts){
  const h=2.98
  box(P,len/2,.06,0,len,.12,.14,oak2,.015)
@@ -298,5 +321,5 @@ function longPlatform(P,len,width,lanes){
  shadow(P,width*.5+.1,0,.6,len,.003,.5)
  return flat
 }
-return {crossover,highPulley,lowRow,shoulderPress,hack,flatBench,abBench,abCrunch,calf,dip,pullUp,hipThrust,wallBars,bike,elliptical,treadmill,rower,squatStand,plateTree,storage,glass,longPlatform,glassMat}
+return {crate,crossover,highPulley,lowRow,shoulderPress,hack,flatBench,abBench,abCrunch,calf,dip,pullUp,hipThrust,wallBars,bike,elliptical,treadmill,rower,squatStand,plateTree,storage,glass,longPlatform,glassMat}
 }

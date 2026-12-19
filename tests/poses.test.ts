@@ -12,7 +12,7 @@ describe('athlete motion',()=>{
           const a=key(f),mid=key(f+.5),b=key((f+1)%4)
           expect(mid.bar).toBe(a.bar)
           const start=a.arms.flat(2),end=b.arms.flat(2)
-          expect(mid.arms.flat(2)).toEqual(start.map((x,i)=>(x+end[i])/2))
+          mid.arms.flat(2).forEach((x,i)=>expect(x).toBeCloseTo((start[i]+end[i])/2,9))
         }
       }
     })

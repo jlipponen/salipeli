@@ -18,7 +18,7 @@ const players=map.filter(o=>o.type==='station')
 const of=kind=>players.filter(o=>prop(o,'kind')===kind).map(o=>o.name)
 // The game's world projection (game/floor.ts); the map point is in tile units.
 const world=o=>{const x=o.x/32,y=o.y/32;return {x:760+(x-y)*37.46261,y:170+(x+y)*17.52461}}
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'})})
 const shots=[], errors=[]
 try{
   const page=await browser.newPage({viewport:{width:960,height:540},deviceScaleFactor:2,hasTouch:true})

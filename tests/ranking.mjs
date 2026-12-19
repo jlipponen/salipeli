@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises'
 const fi = JSON.parse(await readFile(new URL('../game/fi.json', import.meta.url)))
 const base = process.env.BASE_URL || 'http://127.0.0.1:4177'
 const mode = process.argv[2] || 'local'
-const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
+const browser = await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'}) })
 const errors = []
 let checks = 0
 function ok(cond, msg) { if (!cond) throw new Error('FAIL: ' + msg); checks++; console.log('ok  ' + msg) }

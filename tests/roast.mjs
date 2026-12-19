@@ -16,7 +16,7 @@ const character=id=>chars.find(c=>c.id===id)
 const fiNumber=n=>n.toLocaleString('fi-FI',{maximumFractionDigits:2})
 const plain=s=>s.replace(/[\u2212]/g,'-').replace(/[\s\u00a0\u202f]/g,'')
 
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'})})
 const BASE=process.env.BASE_URL||'http://localhost:4175/'
 // The map and the world projection (floor.ts: OX 760, OY 170) for finding things on screen.
 const map=(await import('../game/gym-240.json',{with:{type:'json'}})).default

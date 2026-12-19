@@ -68,7 +68,7 @@ function instrument(experiment){
   }
 }
 
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'})})
 const results={base:BASE,experiment:process.env.EXPERIMENT||'',date:new Date().toISOString(),chrome:browser.version(),emulation:phone,sections:{}}
 await mkdir(OUT,{recursive:true})
 const errors=[]

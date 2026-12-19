@@ -6,7 +6,7 @@ import b from '../shared/balance.json'
 import fi from './fi.json'
 import { $, ui } from './view'
 import { music, fx } from './audio'
-import { headsUp, Panel, score, moveTitle, placeLabels, markArea } from './hud'
+import { headsUp, Panel, score, moveTitle, placeLabels, markArea, load } from './hud'
 import { Stage, loadRoom, OVERLAY } from './stage'
 import { Crowd, Fidget, type Visitor } from './crowd'
 import { Camera } from './camera'
@@ -173,7 +173,7 @@ export class Workout extends Phaser.Scene {
     if(rep<=lift.reps){
       if(rep!==current.rep){
         current.rep=rep;fx('rep')
-        $('#cue').textContent=`${moveTitle(this.panel.exercise)}　${lift.kg} kg　${rep} / ${lift.reps}`
+        $('#cue').textContent=`${moveTitle(this.panel.exercise)}　${load(this.panel.exercise,lift.kg)}　${rep} / ${lift.reps}`
       }
       return
     }

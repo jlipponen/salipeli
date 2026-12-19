@@ -1,7 +1,7 @@
 // Developer art review, using the exact same draw function and canvas as the game.
 import { chromium } from 'playwright-core'
 import { writeFile, mkdir } from 'node:fs/promises'
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'})})
 try{
   const page=await browser.newPage()
   await page.goto(process.env.DEV_URL||'http://localhost:5173/')

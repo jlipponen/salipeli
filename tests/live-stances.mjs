@@ -11,7 +11,7 @@ const equipment=JSON.parse(await readFile(new URL('../shared/equipment.json',imp
 const map=JSON.parse(await readFile(new URL('../game/gym-240.json',import.meta.url)))
 const objects=map.layers[0].objects
 const prop=(o,n)=>o.properties?.find(p=>p.name===n)?.value
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+const browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER_CHANNEL||'chrome'})})
 const errors=[]
 try{
   const page=await browser.newPage({viewport:{width:1920,height:1080},hasTouch:true})

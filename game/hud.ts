@@ -84,6 +84,9 @@ export function score(r:Result){
   $('#roar').classList.toggle('boost',!!r.boost)
 }
 export const moveTitle=(e:Exercise)=>fi.moves[e.id as keyof typeof fi.moves]??e.id
+/** Cardio machines set a resistance level, not kilograms (one level = one plate step). */
+const cardio=new Set(['bike','elliptical','treadmill','rower'])
+export const load=(e:Exercise,kg:number)=>cardio.has(e.station)?`${fi.level} ${number(kg/b.kgStep)}`:`${number(kg)} kg`
 // Default move at a station: the first one that bends, then a stiff one, then a hopeless one.
 const preference=['open','stiff','unbendable','locked']
 export class Panel {
@@ -131,7 +134,7 @@ export class Panel {
   refresh(r:Result,viewers:number){
     if(!this.open)return
     const e=this.exercise, locked=reach(this.c,e)==='locked'
-    $('#kg').textContent=number(this.kg)+' kg';$('#reps').textContent=String(this.reps)
+    $('#kg').textContent=cardio.has(e.station)?number(this.kg/b.kgStep):load(e,this.kg);$('.step.kg small').textContent=cardio.has(e.station)?fi.level:fi.weight;$('#reps').textContent=String(this.reps)
     for(const el of ui.querySelectorAll<HTMLButtonElement>('[data-do=exercise]'))el.setAttribute('aria-pressed',String(el.dataset.value===e.id))
     for(const el of ui.querySelectorAll<HTMLButtonElement>('.controls button')){
       const down=el.dataset.value==='-1'
