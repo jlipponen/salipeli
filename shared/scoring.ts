@@ -9,7 +9,8 @@ const byId = new Map(exercises.map(e => [e.id, e]))
 const tolerance = 1e-9
 
 export function maxKg(c: Character, e: Exercise): number {
-  return e.base * (b.baseStrength + b.strengthPerPoint * c.V)
+  const bonus = e.id === 'squat' ? Math.max(0, c.V - 5) * b.squatBonusPerPointAboveFive : 0
+  return e.base * (b.baseStrength + b.strengthPerPoint * c.V + bonus)
 }
 
 /**
@@ -24,12 +25,15 @@ export function reach(c: Character, e: Exercise): Reach {
 
 export function risk(c: Character, e: Exercise, kg: number, reps: number, energy: number, boost: number): number {
   const load = kg / maxKg(c, e)
-  const chance = b.skillRisk * (b.maxSkill - c.T) / (b.maxSkill - 1)
+  const technique = b.skillRisk * (b.maxSkill - c.T) / (b.maxSkill - 1)
+    + (c.L === e.mobility ? b.mobilityRisk : 0)
+    + Math.max(0, e.mobility - c.L) * b.stiffRisk
+  // Short, light squat sets expose less of the lifter's technique and mobility penalty.
+  const exposure = e.id === 'squat' ? Math.min(1, load * (0.5 + reps / b.safeReps)) : 1
+  const chance = technique * exposure
     + Math.min(0, load - b.safeLoad) * b.warmupRisk
     + Math.max(0, load - b.safeLoad) * b.overloadRisk
     + Math.max(0, b.fatigueAt - energy / b.maxEnergy) * b.fatigueRisk
-    + (c.L === e.mobility ? b.mobilityRisk : 0)
-    + Math.max(0, e.mobility - c.L) * b.stiffRisk
     + (reps - b.safeReps) * b.repRisk
     - b.boostRiskReduction * boost
   // Sloping bounds keep both controls meaningful even for boosted or exhausted athletes.

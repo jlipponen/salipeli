@@ -63,4 +63,8 @@ it('hit-tests stations by their footprint',()=>{
   const s=project({x:21,y:12});expect(stationAt({x:s.x,y:s.y-30})?.name).toBe('press-1')
   // Every machine is a player station now, the turned pulldown included.
   expect(at({x:15,y:10})).toBe('pulldown')
+  const cross=project(spot('cable-cross'))
+  for(const [dx,dy] of [[0,-134],[0,-64],[-99,-135],[99,-45]]){
+    expect(stationAt({x:cross.x+dx,y:cross.y+dy})?.name).toBe('cable-cross')
+  }
 })

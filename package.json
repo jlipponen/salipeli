@@ -9,7 +9,8 @@
     "build:backend": "node backend/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "music": "node tools/soundtrack.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.750.0",
@@ -20,6 +21,7 @@
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@types/aws-lambda": "^8.10.147",
     "@types/node": "^22.13.0",
     "esbuild": "^0.25.0",

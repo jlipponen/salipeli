@@ -30,6 +30,9 @@ of failure. Low mobility makes technical lifts especially difficult. Tap
 **Nostolava** to see the platform, then tap the left board for the leaderboard
 or the right one for both Herwannan Hauiskääntö record sheets.
 
+On iPhone, Safari does not let web pages hide its toolbars. For full-screen play,
+tap **Share** and choose **Add to Home Screen**; the game shows this tip on iPhone.
+
 ## Run locally
 
 Requirements: Node.js 22.12 or newer and npm. No AWS account is required for
@@ -54,6 +57,13 @@ and API tests with:
 ```sh
 npm test
 ```
+
+The soundtrack is pre-rendered by [tools/soundtrack.mjs](tools/soundtrack.mjs):
+physically modelled guitars and bass through an amp and cabinet model, synthesised
+acoustic drums, reverb and mastering, encoded to MP3 in [game/music/](game/music/).
+Run `npm run music` after changing the score, or `npm run music -- <folder>` to also
+write WAV previews. To use a licensed recording instead, replace `normal.mp3` and
+`boost.mp3` with seamless loops and update their lengths in `soundtrack.json`.
 
 Browser-based checks use Playwright Core and a separately installed Chrome;
 see [HANDOFF.md](HANDOFF.md) for commands and [docs/device-checklist.md](docs/device-checklist.md)

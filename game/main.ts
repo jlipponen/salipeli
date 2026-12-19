@@ -49,7 +49,7 @@ function pause(){
 function close(){
   if(gym&&modal.querySelector('.scroll')){pause();return}
   modal.replaceChildren()
-  if(gym){gym.paused=false;music(true);void wake()}
+  if(gym){gym.paused=false;music(true,gym.boosted);void wake()}
 }
 function roast(){
   if(!gym||gym.busy)return
@@ -61,7 +61,7 @@ function roast(){
 }
 function complete(r:Result,sets:Action[],duration:number){
   if(!gym)return
-  const run=gym;gym=undefined;run.stop();music(false);fx('finish');void lock?.release();lock=undefined
+  const run=gym;gym=undefined;run.stop();music(true);fx('finish');void lock?.release();lock=undefined
   modal.replaceChildren();toast('')
   const title=result(chosen,nick,r,sets.filter(a=>a.kind==='lift').length===1&&r.energy>0), target=$('.ranking')
   card=shareCard(chosen.id,nick,title,r.score)
@@ -108,6 +108,8 @@ function fullscreen(){
 portraitMode.addEventListener('change',e=>{if(e.matches)pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 window.addEventListener('pagehide',pause)
+// The soundtrack runs from the landing page on; browsers start it on the first tap or key.
+music(true)
 window.addEventListener('pointerdown',unlock,{passive:true})
 window.addEventListener('keydown',e=>{
   unlock()
@@ -137,4 +139,9 @@ document.addEventListener('click',e=>{
   }
 })
 resize();background();menu(chosen)
+// iPhone Safari cannot hide its toolbars from a web page; a Home Screen launch runs the game full screen.
+const iPhone=/iPhone|iPod/.test(navigator.userAgent)
+const standalone=(navigator as Navigator&{standalone?:boolean}).standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches
+const tips=Number(storage.read('salipeli.installTips'))||0
+if(iPhone&&!standalone&&tips<3){storage.put('salipeli.installTips',String(tips+1));setTimeout(()=>toast(fi.installTip,9000),1200)}
 addEventListener('load',()=>setTimeout(prefetchRoom,500),{once:true})

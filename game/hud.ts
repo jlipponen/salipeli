@@ -14,7 +14,7 @@ export function headsUp(){
   ui.innerHTML=`<div class="vignette"></div><div class="scoreboard"></div><div class="coverage"></div>
     <nav>${sound()}${ctl('pause','menu',fi.pause)}</nav>
     <div class="areas">${areas.map(a=>`<button data-do="area" data-value="${a.name}"><span>${fi.areas[a.name as keyof typeof fi.areas]??a.name}</span></button>`).join('')}</div>
-    <div class="labels">${stations.map(s=>`<button class="off" data-do="station" data-value="${s.name}" data-kind="${s.kind}"><span>${stationName(s.kind)}</span></button>`).join('')}</div>
+    <div class="labels">${stations.map(s=>`<button class="off" data-do="station" data-value="${s.name}" data-kind="${s.kind}"><span>${s.kind==='cable'&&s.label?s.label:stationName(s.kind)}</span></button>`).join('')}</div>
     <div id="cue">${fi.walk}</div><div id="combo"></div><div id="panel"></div>
     <button id="roar" data-do="roar">${icon('bolt')}${fi.roar}</button>`
 }
