@@ -6,6 +6,20 @@ export function paint(w,h,fn){
  const c=canvas.getContext('2d');fn(c,w,h)
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;return texture
 }
+export function meadow(c,w,h){
+ c.fillStyle='#a5b39e';c.fillRect(0,0,w,h)
+ for(let i=0;i<650;i++){
+  const x=rnd()*w,y=rnd()*h,r=50+220*rnd()
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,i%2?'#e9ddae53':'#547c723f');g.addColorStop(1,'#00000000')
+  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+ }
+ for(let i=0;i<45000;i++){
+  const x=rnd()*w,y=rnd()*h
+  c.fillStyle=i%2?'#fff3c644':'#54746044'
+  c.beginPath();c.ellipse(x,y,1+rnd()*3,1,rnd()*Math.PI,0,Math.PI*2);c.fill()
+ }
+}
 export function oak(c,w,h,count=52){
  const dy=h/count
  c.fillStyle='#a38a73';c.fillRect(0,0,w,h)
@@ -80,21 +94,22 @@ export function bricks(c,w,h,px=128){
  }
  const g=c.createLinearGradient(0,h*.82,0,h);g.addColorStop(0,'#00000000');g.addColorStop(1,'#5b524418');c.fillStyle=g;c.fillRect(0,0,w,h)
 }
-/** A used whiteboard: marker headings, lists and a doodle. `lines` = [text, colour, size 0..1] rows. */
-export function whiteboard(c,w,h,title,lines){
+export function whiteboard(c,w,h,greeting){
  const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#fbfcfc');g.addColorStop(1,'#eef1f2');c.fillStyle=g;c.fillRect(0,0,w,h)
  // Ghosts of wiped-off writing.
  for(let i=0;i<14;i++){c.fillStyle='#c9d3d830';c.fillRect(rnd()*w,rnd()*h,60+rnd()*w*.25,6+rnd()*10)}
- c.lineCap='round';c.lineJoin='round'
- const ink=(col,size,text,x,y)=>{c.fillStyle=col;c.font=`700 ${size}px "Comic Sans MS","Segoe Print",Arial`;c.fillText(text,x,y)}
- const s=h/7.2
- ink('#1d4fa8',s*1.15,title,w*.04,s*1.25)
- c.strokeStyle='#1d4fa8';c.lineWidth=s*.1;c.beginPath();c.moveTo(w*.04,s*1.55);c.lineTo(w*.04+c.measureText(title).width,s*1.62);c.stroke()
- let y=s*2.75,x=w*.05,widest=0
- for(const [text,color,size=.78] of lines){
-  if(y>h-s*.75){y=s*2.75;x+=widest+s*1.2;widest=0}
-  ink(color,s*size,text,x,y);widest=Math.max(widest,c.measureText(text).width);y+=s*size*1.3
- }
- // Tray with markers along the bottom edge.
- c.fillStyle='#b9c0c2';c.fillRect(0,h-s*.35,w,s*.35)
+ if(!greeting)return
+ const pick=choices=>choices[Math.floor(Math.random()*choices.length)]
+ c.scale(w/245,h/100)
+ c.lineCap='round';c.lineJoin='round';c.lineWidth=4
+ c.fillStyle='#1d4fa8';c.font='italic 900 35px Arial'
+ c.fillText(pick(['MORO!','HEIPPA!','MOIKKA!','TERVE!']),10,41,151)
+ c.fillStyle='#1f7a4c';c.font='italic 700 21px Arial'
+ c.fillText(pick(['Hyvä treeni!','Vielä yksi!','Rauta ylös!','Hyvä sie!']),12,76,148)
+ c.strokeStyle='#c0392b'
+ c.stroke(new Path2D(pick([
+  'M201 76 C143 34 190 10 201 36 C220 5 257 39 201 76 Z',
+  'M171 45 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M190 33 v6 M211 33 v6 M185 51 Q201 73 216 51',
+  'M169 48 h65 M176 34 v28 M184 26 v44 M219 26 v44 M227 34 v28',
+ ])))
 }

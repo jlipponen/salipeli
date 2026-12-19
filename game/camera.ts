@@ -1,11 +1,12 @@
 import Phaser from 'phaser'
-import { WORLD, type Point } from './floor'
+import { WORLD, TH, TW, OX, OY, project, type Point } from './floor'
 
 /** The visible world rectangle in logical units and the zoom on top of the 1600/960 backing factor. */
 export type View={x:number;y:number;w:number;h:number;z:number}
 const BACKING=1600/960
 // A finger may wander this far (CSS px) and still count as a tap.
 const SLOP=12
+const front=project({x:29.5,y:17.5})
 /**
  * Follow camera over the 1760×1060 world. Drag to pan (canvas or a station label),
  * area chips pan to a place, walking re-centres on the player.
@@ -23,9 +24,11 @@ export class Camera {
   private recentre=false
   /** Extra room below the world so the deck never hides the player at the bottom wall. */
   private extra=0
-  private press?:{id:number;x:number;y:number;cx:number;cy:number;moved:boolean}
+  private press?:{id:number;x:number;y:number;cx:number;cy:number;moved:boolean;floor:boolean}
+  width=960
+  height=540
   private cam:Phaser.Cameras.Scene2D.Camera
-  constructor(scene:Phaser.Scene,private canvas:HTMLCanvasElement,private ui:HTMLElement){
+  constructor(private scene:Phaser.Scene,private canvas:HTMLCanvasElement,private ui:HTMLElement,private tap:(e:PointerEvent)=>void){
     this.cam=scene.cameras.main
     this.resize()
     canvas.addEventListener('pointerdown',this.down)
@@ -34,7 +37,8 @@ export class Camera {
     window.addEventListener('pointerup',this.up)
     window.addEventListener('pointercancel',this.up)
     window.addEventListener('click',this.swallow,true)
-    window.addEventListener('resize',this.resize)
+    const observer=new ResizeObserver(this.resize)
+    observer.observe(canvas.parentElement!)
     scene.events.once('destroy',()=>{
       canvas.removeEventListener('pointerdown',this.down)
       ui.removeEventListener('pointerdown',this.down)
@@ -42,26 +46,29 @@ export class Camera {
       window.removeEventListener('pointerup',this.up)
       window.removeEventListener('pointercancel',this.up)
       window.removeEventListener('click',this.swallow,true)
-      window.removeEventListener('resize',this.resize)
+      observer.disconnect()
     })
   }
-  /** Phones play at 1.0; a stage shown well above its logical size may see more of the gym. */
+  /** Extend the world beyond the safe 960x540 HUD instead of letterboxing it. */
   private resize=()=>{
-    const scale=parseFloat(document.documentElement.style.getPropertyValue('--scale'))||1
-    this.z=scale>=1.15?.8:1
+    const parent=this.canvas.parentElement!
+    this.width=parent.clientWidth
+    this.height=parent.clientHeight
+    this.z=Math.max(1.25,this.width/1040,this.height/650)
+    this.scene.scale.resize(Math.round(this.width*BACKING),Math.round(this.height*BACKING))
     this.cam.setZoom(BACKING*this.z)
     this.apply()
   }
   get view():View{
-    const w=960/this.z,h=540/this.z
+    const w=this.width/this.z,h=this.height/this.z
     return {x:this.cx-w/2,y:this.cy-h/2,w,h,z:this.z}
   }
-  toScreen(p:Point){const v=this.view;return {x:(p.x-v.x)*v.z,y:(p.y-v.y)*v.z}}
-  toWorld(s:Point){const v=this.view;return {x:v.x+s.x/v.z,y:v.y+s.y/v.z}}
+  toScreen(p:Point){return {x:480+(p.x-this.cx)*this.z,y:270+(p.y-this.cy)*this.z}}
+  toWorld(s:Point){return {x:this.cx+(s.x-480)/this.z,y:this.cy+(s.y-270)/this.z}}
   /** Logical 960×540 point of a client (CSS px) position. */
   logical(clientX:number,clientY:number){
     const r=this.canvas.getBoundingClientRect()
-    return {x:(clientX-r.left)*960/r.width,y:(clientY-r.top)*540/r.height}
+    return {x:480+((clientX-r.left)/r.width-.5)*this.width,y:270+((clientY-r.top)/r.height-.5)*this.height}
   }
   inView(p:Point,margin=0,top=margin,bottom=margin){
     const v=this.view
@@ -69,8 +76,11 @@ export class Camera {
   }
   private clamp(){
     const {w,h}=this.view
-    this.cx=Math.min(Math.max(this.cx,w/2),WORLD.width-w/2)
-    this.cy=Math.min(Math.max(this.cy,h/2),WORLD.height+this.extra-h/2)
+    this.cx=Math.min(Math.max(this.cx,w/2),WORLD.width-w/2-72)
+    // Keep even a manual pan over the diagonal footprint rather than the empty corners.
+    const rearLimit=OY+Math.abs(this.cx-OX)*TH/TW
+    const frontLimit=front.y-Math.abs(this.cx-front.x)*TH/TW
+    this.cy=Math.min(Math.max(this.cy,h/2,rearLimit),Math.min(WORLD.height-h/2,frontLimit-65)+this.extra)
   }
   private apply(){this.clamp();this.cam.centerOn(this.cx,this.cy)}
   /** Jump straight to a point (spawn). */
@@ -111,7 +121,8 @@ export class Camera {
     if(this.press||!e.isPrimary)return
     const t=e.target as Element
     if(t!==this.canvas&&!t.closest?.('.labels button'))return
-    this.press={id:e.pointerId,x:e.clientX,y:e.clientY,cx:this.cx,cy:this.cy,moved:false}
+    if(e.button!==0)return
+    this.press={id:e.pointerId,x:e.clientX,y:e.clientY,cx:this.cx,cy:this.cy,moved:false,floor:t===this.canvas}
   }
   private moveTo=(e:PointerEvent)=>{
     const p=this.press
@@ -132,6 +143,7 @@ export class Camera {
     if(!p||e.pointerId!==p.id)return
     this.press=undefined
     if(p.moved)this.dragged=true
+    else if(p.floor&&e.type==='pointerup'&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<SLOP)this.tap(e)
   }
   private swallow=(e:MouseEvent)=>{
     if(!this.dragged)return

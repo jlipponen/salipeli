@@ -1,14 +1,14 @@
-import { DynamoDBClient, TransactionCanceledException } from '@aws-sdk/client-dynamodb'
+import { ConditionalCheckFailedException, DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import {
-  DynamoDBDocumentClient, GetCommand, QueryCommand, TransactWriteCommand,
+  DynamoDBDocumentClient, GetCommand, QueryCommand, PutCommand,
   type GetCommandOutput, type QueryCommandOutput
 } from '@aws-sdk/lib-dynamodb'
 import { setTimeout as delay } from 'node:timers/promises'
-import type { Entry } from '../shared/types'
+import type { Entry } from '../../shared/types'
 import { HttpError } from './http'
 
 export const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
-const table = process.env.SCORES_TABLE
+const table = process.env.TABLE_NAME
 const board = { TableName: table, IndexName: 'board-score', ScanIndexForward: false }
 
 function entry(row: NonNullable<GetCommandOutput['Item']>): Entry {
@@ -50,40 +50,48 @@ export async function rank(score: number) {
 
 // Nonce and rolling-hour metadata have no `board`, so never appear in the sparse index.
 // Only change the best on improvement, but count every valid submission, even a tie.
-export async function save(candidate: Entry, nonce: string): Promise<Entry> {
+export async function save(candidate: Entry & { version: string }, nonce: string) {
   const key = candidate.nick.toLowerCase()
   const attemptsKey = `#attempts#${key}`
   const now = candidate.ts
-  const seconds = Math.ceil(now / 1000)
+  try {
+    await db.send(new PutCommand({
+      TableName: table, Item: { nick_lower: `#spent#${nonce}`, ttl: now + 1801 },
+      ConditionExpression: 'attribute_not_exists(nick_lower)'
+    }))
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) throw new HttpError(401, 'already_used')
+    throw error
+  }
+
+  // Compare-and-swap the window to avoid losing simultaneous attempts.
   for (let retry = 0; ; retry++) {
-    const [{ Item: history }, previous] = await Promise.all([get(attemptsKey), best(key)])
-    const attempts: number[] = (history?.times ?? []).filter((time: number) => time > now - 3_600_000)
+    const { Item: history } = await get(attemptsKey)
+    const attempts: number[] = (history?.times ?? []).filter((time: number) => time > now - 3600)
     if (attempts.length >= 10) throw new HttpError(429, 'rate_limit')
-    const improve = !previous || candidate.score > previous.score
     try {
-      await db.send(new TransactWriteCommand({ TransactItems: [
-        { Put: {
-          TableName: table, Item: { nick_lower: `#spent#${nonce}`, ttl: seconds + 1800 },
-          ConditionExpression: 'attribute_not_exists(nick_lower)'
-        } },
-        { Put: {
-          TableName: table, Item: { nick_lower: attemptsKey, times: [...attempts, now], revision: nonce, ttl: seconds + 3600 },
-          ConditionExpression: history ? 'revision = :old' : 'attribute_not_exists(nick_lower)',
-          ExpressionAttributeValues: history ? { ':old': history.revision } : undefined
-        } },
-        ...(improve ? [{ Put: {
-          TableName: table, Item: { nick_lower: key, board: 'GLOBAL', ...candidate, version: 1 },
-          ConditionExpression: 'attribute_not_exists(nick_lower) OR #score < :new',
-          ExpressionAttributeNames: { '#score': 'score' }, ExpressionAttributeValues: { ':new': candidate.score }
-        } }] : [])
-      ] }))
-      return improve ? candidate : previous
+      await db.send(new PutCommand({
+        TableName: table, Item: { nick_lower: attemptsKey, times: [...attempts, now], revision: nonce, ttl: now + 3600 },
+        ConditionExpression: history ? 'revision = :old' : 'attribute_not_exists(nick_lower)',
+        ExpressionAttributeValues: history ? { ':old': history.revision } : undefined
+      }))
+      break
     } catch (error) {
-      if (!(error instanceof TransactionCanceledException)) throw error
-      if (error.CancellationReasons?.[0]?.Code === 'ConditionalCheckFailed') throw new HttpError(409, 'already_used')
-      // Another request may have changed the window or best; re-read before retrying.
-      if (retry === 3) throw error
+      if (!(error instanceof ConditionalCheckFailedException) || retry === 5) throw error
       await delay(10 * 2 ** retry + Math.random() * 10)
     }
+  }
+  try {
+    await db.send(new PutCommand({
+      TableName: table, Item: { nick_lower: key, board: 'GLOBAL', ...candidate },
+      ConditionExpression: 'attribute_not_exists(nick_lower) OR #score < :s',
+      ExpressionAttributeNames: { '#score': 'score' }, ExpressionAttributeValues: { ':s': candidate.score }
+    }))
+    return { stored: true, best: candidate.score }
+  } catch (error) {
+    if (!(error instanceof ConditionalCheckFailedException)) throw error
+    const previous = await best(key)
+    if (!previous) throw error
+    return { stored: false, best: previous.score }
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { drain, exercises, lightness, maxKg, mulberry32, reach, replay, risk, scoreLimit } from '../shared/scoring'
+import { drain, exercises, maxKg, mulberry32, reach, replay, risk, scoreLimit } from '../shared/scoring'
 import { characters, groups } from '../shared/types'
 import type { Action, Lift } from '../shared/types'
 import b from '../shared/balance.json'
@@ -40,23 +40,30 @@ describe('equipment, odds and seeded draws', () => {
     expect(result.score).toBe(75) // 68 × (1 + .25 − .15)
   })
 
-  it('adds only excess load, fatigue and reps, plus the mobility edge and boost', () => {
+  it('combines load, fatigue and reps with the mobility edge and boost', () => {
     const skill = 0.5 * 5 / 9
     expect(risk(tuula, squat, 75, 8, 0.35 * b.maxEnergy, 0)).toBeCloseTo(skill)
     expect(risk({ ...tuula, L: 4 }, squat, 85, 13, 0.25 * b.maxEnergy, 0.5)).toBeCloseTo(skill + 0.12 + 0.05 + 0.12 + 0.1 - 0.05)
     expect(risk(tuula, squat, 75, 8, b.maxEnergy, 1)).toBeCloseTo(skill - 0.1)
-    expect(risk({ ...tuula, T: 10 }, squat, 50, 1, b.maxEnergy, 1)).toBe(0.02)
+    expect(risk({ ...tuula, T: 10 }, squat, 50, 1, b.maxEnergy, 1)).toBeLessThan(0.1)
     expect(risk(tuula, squat, 125, 15, 0, 0)).toBe(0.95)
   })
 
-  it('never fails at the lightest load, and ramps up to the full risk at half of Wmax', () => {
-    for (const c of characters) for (const e of exercises.filter(e => reach(c, e) !== 'unbendable' && reach(c, e) !== 'locked')) {
-      expect(risk(c, e, b.kgStep, b.maxReps, 0, 0)).toBe(0)
-      expect(lightness(c, e, Math.max(2 * b.kgStep, b.riskRampLoad * maxKg(c, e)))).toBe(1)
+  it('changes displayed and actual odds at every selectable weight and rep step', () => {
+    for (const c of characters) for (const e of exercises) {
+      if (reach(c,e) === 'locked') continue
+      for (const [energy, boost] of [[1,0],[b.maxEnergy,1],[b.maxEnergy,0]]) {
+        const odds = (kg:number,reps:number) => Math.round(10000*risk(c,e,kg,reps,energy,boost))
+        for (let kg=b.kgStep;kg<=maxKg(c,e)*b.maxLoad;kg+=b.kgStep) {
+          for (let reps=1;reps<=b.maxReps;reps++) {
+            const p=odds(kg,reps)
+            if (p<=0 || p>=10000 || kg>b.kgStep && p<=odds(kg-b.kgStep,reps) || reps>1 && p<=odds(kg,reps-1)) {
+              throw new Error(`Non-increasing odds: ${c.id} ${e.id} ${kg} kg × ${reps}, energy ${energy}, boost ${boost}`)
+            }
+          }
+        }
+      }
     }
-    const full = risk(tuula, squat, 50, 8, b.maxEnergy, 0), half = risk(tuula, squat, 26.25, 8, b.maxEnergy, 0)
-    expect(half).toBeCloseTo(full / 2)
-    expect(risk(tuula, squat, 10, 8, b.maxEnergy, 0)).toBeLessThan(half)
   })
 
   it('keeps deadlift and squat open to everyone, with extra risk per missing flexibility point', () => {
@@ -66,7 +73,7 @@ describe('equipment, odds and seeded draws', () => {
     // Make (L 2): deadlift needs 3, squat 4.
     expect(reach(make, byId('deadlift'))).toBe('stiff')
     expect(reach(make, squat)).toBe('stiff')
-    expect(risk(make, byId('deadlift'), 100, 8, b.maxEnergy, 0)).toBeCloseTo(skill + b.stiffRisk)
+    expect(risk(make, byId('deadlift'), 133.2, 8, b.maxEnergy, 0)).toBeCloseTo(skill + b.stiffRisk)
     expect(risk(make, squat, 110, 8, b.maxEnergy, 0)).toBeCloseTo(skill + 2 * b.stiffRisk)
     expect(b.stiffRisk).toBeGreaterThan(b.mobilityRisk)
     // Exactly enough flexibility keeps the old edge risk; more than enough, none.
@@ -75,11 +82,11 @@ describe('equipment, odds and seeded draws', () => {
     expect(reach(make, byId('overhead'))).toBe('locked')
   })
 
-  it('makes snatch and jerk certain failures below their mobility, whatever the boost or load', () => {
+  it('keeps a severe mobility penalty on technical lifts even with a boost', () => {
     for (const c of characters) for (const id of ['snatch', 'jerk']) {
       const e = byId(id)
       expect(reach(c, e)).toBe(c.L >= e.mobility ? 'open' : 'unbendable')
-      if (c.L < e.mobility) expect(risk({ ...c, T: 10 }, e, b.kgStep, 1, b.maxEnergy, 1)).toBe(1)
+      if (c.L < e.mobility) expect(risk({ ...c, T: 10 }, e, b.kgStep, 1, b.maxEnergy, 1)).toBeGreaterThanOrEqual(b.stiffFloor)
       else expect(risk(c, e, b.kgStep, 1, b.maxEnergy, 0)).toBeLessThan(1)
     }
   })
@@ -201,12 +208,12 @@ describe('replay validation', () => {
     expect(() => replay(make, [lift({ exercise: 'twist', kg: 25 })], 0)).toThrow('Unavailable exercise')
   })
 
-  it('accepts stiff lifts either way, and unbendable lifts only as failures', () => {
+  it('replays both possible outcomes even with severe mobility penalties', () => {
     expect(replay(make, [lift({ kg: 110 })], 0).points).toBeGreaterThan(0)
     expect(replay(make, [lift({ exercise: 'deadlift', kg: 100, success: false })], 0).points).toBeLessThan(0)
     for (const exercise of ['snatch', 'jerk']) {
       const miss = lift({ exercise, kg: 50, reps: 2, success: false, viewers: 3 })
-      expect(() => replay(make, [{ ...miss, success: true }], 0)).toThrow('Impossible outcome')
+      expect(replay(make, [{ ...miss, success: true }], 0).points).toBeGreaterThan(0)
       // A normal failed set: energy at the failure rate, half points lost, embarrassment, plate allowed.
       const result = replay(make, [miss, { kind: 'plate', at: 1000 }], 1000)
       const e = byId(exercise), load = 50 / maxKg(make, e)

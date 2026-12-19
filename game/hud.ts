@@ -3,7 +3,7 @@ import { exercises, maxKg, reach, risk } from '../shared/scoring'
 import b from '../shared/balance.json'
 import { $, ctl, icon, number, sound, ui } from './view'
 import fi from './fi.json'
-import { project, stations, areas, distance, kindOf, type Point } from './floor'
+import { project, stations, areas, kindOf } from './floor'
 import type { Camera } from './camera'
 
 const stationName=(kind:string)=>fi.stations[kind as keyof typeof fi.stations]??kind
@@ -18,53 +18,32 @@ export function headsUp(){
     <div id="cue">${fi.walk}</div><div id="combo"></div><div id="panel"></div>
     <button id="roar" data-do="roar">${icon('bolt')}${fi.roar}</button>`
 }
-const MAX_LABELS=8
-const offsets=[[0,0],[38,0],[-38,0],[52,0],[-52,0],[0,34],[82,0],[-82,0],[0,-32],[58,34],[-58,34]]
-/**
- * Station labels for the current camera view: only stations in view, at most eight,
- * nearest to the player (or to the view centre when the player is off screen), plus the
- * walk target. Each label keeps its machine hit area but dodges other labels and faces.
- * All writes are guarded by our own strings: style values read back re-serialised.
- */
-export function placeLabels(cam:Camera,player:Point,actors:Point[],busy:(name:string)=>boolean,target:string){
-  const view=cam.view, me=project(player)
-  const focus=cam.inView(me)?player:null
-  const centre={x:view.x+view.w/2,y:view.y+view.h/2}
-  const shown=stations.map(s=>({s,p:cam.toScreen(project(s))}))
-    .filter(({p})=>p.x>40&&p.x<920&&p.y>120&&p.y<450)
-    .sort((a,b)=>rank(a.s)-rank(b.s)).slice(0,MAX_LABELS)
-  function rank(s:typeof stations[number]){
-    if(s.name===target)return -1
-    return focus?distance(s,focus):Math.hypot(project(s).x-centre.x,project(s).y-centre.y)/40
-  }
-  const visible=new Set(shown.map(l=>l.s.name))
-  const faces=actors.map(a=>cam.toScreen(project(a)))
-  const placed:Point[]=[]
-  // Nearest first, so the most relevant label gets the undisturbed spot.
-  const at=new Map<string,Point>()
-  for(const {s,p} of shown){
-    const [dx,dy]=offsets.find(([dx,dy])=>{
-      const x=p.x+dx,y=p.y+dy+16
-      return y<468&&!placed.some(a=>Math.abs(a.x-x)<124&&Math.abs(a.y-y)<32)&&
-        !faces.some(a=>Math.abs(x-a.x)<71&&a.y-y>10&&a.y-y<135)
-    })??offsets[0]
-    placed.push({x:p.x+dx,y:p.y+dy+16})
-    at.set(s.name,{x:dx,y:dy})
-  }
-  for(const tag of ui.querySelectorAll<HTMLButtonElement>('.labels button')){
-    const name=tag.dataset.value!
-    const on=visible.has(name)
+// Lay out the entire map once. Passing athletes and camera movement never reorder tags.
+const anchors=stations.map(s=>({...project(s),name:s.name}))
+for(const [i,p] of anchors.entries()){
+  p.y+=16
+  while(anchors.slice(0,i).some(q=>Math.abs(q.x-p.x)<98&&Math.abs(q.y-p.y)<23))p.y+=23
+}
+export function placeLabels(cam:Camera,busy:(name:string)=>boolean){
+  const tags=ui.querySelectorAll<HTMLButtonElement>('.labels button')
+  const placed:{x:number;y:number}[]=[]
+  for(const [i,anchor] of anchors.entries()){
+    const tag=tags[i], name=anchor.name
+    const p=cam.toScreen(anchor)
+    const on=cam.inView(project(stations[i]))
     if(tag.classList.contains('off')===on)tag.classList.toggle('off',!on)
     if(!on)continue
     const reserved=busy(name)
     if(tag.classList.contains('reserved')!==reserved)tag.classList.toggle('reserved',reserved)
-    const p=shown.find(l=>l.s.name===name)!.p
-    const pos=`${Math.round(p.x)}px,${Math.round(p.y-20)}px`
+    const x=Math.max(480-cam.width/2+65,Math.min(480+cam.width/2-65,p.x))
+    const top=cam.height>750?270-cam.height/2+15:104
+    const bottom=x>725||x<435?449:270+cam.height/2-15
+    let y=Math.max(top,Math.min(bottom,p.y))
+    const direction=y>270?-1:1
+    while(placed.some(q=>Math.abs(q.x-x)<119&&Math.abs(q.y-y)<26))y+=direction*27
+    placed.push({x,y})
+    const pos=`${Math.round(x)}px,${Math.round(y)}px`
     if(tag.dataset.pos!==pos){tag.dataset.pos=pos;const [x,y]=pos.split(',');tag.style.left=x;tag.style.top=y}
-    const {x:dx,y:dy}=at.get(name)!
-    const label=tag.firstElementChild as HTMLElement
-    const t=`translate(${dx}px,${dy}px)`
-    if(label.dataset.at!==t){label.dataset.at=t;label.style.transform=t}
   }
 }
 /** Highlight the chip of the area the camera is looking at. */
@@ -87,7 +66,7 @@ export const moveTitle=(e:Exercise)=>fi.moves[e.id as keyof typeof fi.moves]??e.
 /** Cardio machines set a resistance level, not kilograms (one level = one plate step). */
 const cardio=new Set(['bike','elliptical','treadmill','rower'])
 export const load=(e:Exercise,kg:number)=>cardio.has(e.station)?`${fi.level} ${number(kg/b.kgStep)}`:`${number(kg)} kg`
-// Default move at a station: the first one that bends, then a stiff one, then a hopeless one.
+// Default to the available move with the smallest mobility penalty.
 const preference=['open','stiff','unbendable','locked']
 export class Panel {
   exercise!:Exercise
@@ -141,7 +120,7 @@ export class Panel {
       el.disabled=locked||el.dataset.do==='kg'&&(down?this.kg<=b.kgStep:this.kg>=this.max)||el.dataset.do==='reps'&&(down?this.reps<=1:this.reps>=b.maxReps)
     }
     const p=risk(this.c,e,this.kg,this.reps,r.energy,r.boost)
-    $('#risk').textContent=locked?fi.locked:`${fi.risk} ${Math.round(p*100)} %`
+    $('#risk').textContent=locked?fi.locked:`${fi.risk} ${number(p*100)} %`
     $('#risk').className=p>.5?'high':''
     const live=this.kg>=b.showLoad*maxKg(this.c,e)&&viewers>0&&!locked
     $('#watchers').innerHTML=`${icon('eye')} ${fi.fans} ${viewers} ${live?'+'+number(viewers*e.s*b.showPoints):''}`

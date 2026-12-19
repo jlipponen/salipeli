@@ -1,4 +1,5 @@
 import { ids, type Entry, type Submission } from '../shared/types'
+import { version } from '../package.json'
 import fi from './fi.json'
 
 // Writes always land in memory too. Prefer real storage so other tabs' scores are not
@@ -70,14 +71,15 @@ const device:LeaderboardService={
 const cloud:LeaderboardService={
   async begin(){
     const {token}=await request<{token:string}>('session',{})
-    if(typeof token!=='string')throw Error('offline')
+    if(typeof token!=='string'||!token)throw Error('offline')
     return token
   },
   async record(s){
-    const r=await request<Rank>('scores',s)
+    const r=await request<{stored:boolean;best:number;rank:number}>('scores',{...s,version})
     // The rank is rendered as HTML by the result screen: accept only a positive integer.
-    if(!r||!valid(r.best)||!Number.isSafeInteger(r.rank)||r.rank<1)throw Error('offline')
-    return {best:r.best,rank:r.rank}
+    if(!r||typeof r.stored!=='boolean'||!Number.isSafeInteger(r.best)||r.best<0||!Number.isSafeInteger(r.rank)||r.rank<1)throw Error('offline')
+    // Only the best score is returned; keep the game's Entry-shaped result.
+    return {best:{nick:s.nick,charId:s.charId,score:r.best,ts:Date.now()},rank:r.rank}
   },
   async top(){return (await request<{scores:Entry[]}>('scores?limit=50')).scores.filter(valid).sort(byScore)}
 }
@@ -98,6 +100,7 @@ async function submit(s:Submission,duration:number):Promise<Recorded>{
   if(remote){
     if(!s.token)note=fi.network
     else if(duration<60000)note=fi.short
+    else if(s.score<0)note=fi.error
     else try{return {...await cloud.record(s),label:fi.global,note:''}}
     catch(err){note=err instanceof Error && err.message==='rejected'?fi.error:fi.network}
   }

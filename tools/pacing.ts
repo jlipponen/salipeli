@@ -51,8 +51,7 @@ function preset(c: Character, e: Exercise, n: number) {
   const steps = maxKg(c, e) * n / 100 / b.kgStep
   return Math.min(top(c, e), Math.max(1, n >= 90 ? Math.ceil(steps) : Math.floor(steps)) * b.kgStep)
 }
-// Choices a player would make: open and stiff (riskier) lifts. Locked moves can't be picked and players
-// learn at once that an unbendable snatch/jerk always fails, so no strategy picks those.
+// These strategies avoid the severe mobility penalty on technical lifts.
 const open = (c: Character) => exercises.filter(e => reach(c, e) === 'open' || reach(c, e) === 'stiff')
 // Deck default (game/hud.ts): first open, then stiff, unbendable, locked move; first visit at safeLoad (75 %).
 const rank = ['open', 'stiff', 'unbendable', 'locked']

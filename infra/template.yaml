@@ -1,12 +1,16 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Salipeli private game origin and public leaderboard
+Description: Optional isolated Salipeli stack, not used by the production workflow
 
 Parameters:
   Stage:
     Type: String
     AllowedValues: [dev, prod]
     Default: dev
+  HmacParameterName:
+    Type: String
+    Description: Absolute name of an existing stack-specific SSM SecureString using the default SSM key
+    AllowedPattern: '/[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)*'
 
 Conditions:
   Production: !Equals [!Ref Stage, prod]
@@ -18,6 +22,9 @@ Globals:
     Handler: index.handler
     MemorySize: 256
     Timeout: 10
+    Environment:
+      Variables:
+        ORIGIN_SECRET: !Sub '{{resolve:secretsmanager:${OriginSecret}:SecretString}}'
 
 Resources:
   Scores:
@@ -40,7 +47,7 @@ Resources:
           Projection: { ProjectionType: ALL }
       TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
 
-  SessionSecret:
+  OriginSecret:
     Type: AWS::SecretsManager::Secret
     Properties:
       GenerateSecretString:
@@ -58,10 +65,15 @@ Resources:
   StartSession:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../backend/dist/startSession/
+      CodeUri: ../backend/dist/session/
       Environment:
         Variables:
-          SESSION_SECRET: !Sub '{{resolve:secretsmanager:${SessionSecret}:SecretString}}'
+          HMAC_PARAM: !Ref HmacParameterName
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${HmacParameterName}'
       Events:
         Start:
           Type: HttpApi
@@ -70,10 +82,10 @@ Resources:
   GetScores:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../backend/dist/getScores/
+      CodeUri: ../backend/dist/get-scores/
       Environment:
         Variables:
-          SCORES_TABLE: !Ref Scores
+          TABLE_NAME: !Ref Scores
       Policies:
         - Statement:
             - Effect: Allow
@@ -93,13 +105,16 @@ Resources:
   PostScore:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../backend/dist/postScore/
+      CodeUri: ../backend/dist/post-score/
       Environment:
         Variables:
-          SCORES_TABLE: !Ref Scores
-          SESSION_SECRET: !Sub '{{resolve:secretsmanager:${SessionSecret}:SecretString}}'
+          TABLE_NAME: !Ref Scores
+          HMAC_PARAM: !Ref HmacParameterName
       Policies:
         - Statement:
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${HmacParameterName}'
             - Effect: Allow
               Action: ['dynamodb:GetItem', 'dynamodb:PutItem']
               Resource: !GetAtt Scores.Arn
@@ -176,6 +191,9 @@ Resources:
             S3OriginConfig: { OriginAccessIdentity: '' }
           - Id: Api
             DomainName: !Sub '${Leaderboard}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+            OriginCustomHeaders:
+              - HeaderName: X-Origin-Verify
+                HeaderValue: !Sub '{{resolve:secretsmanager:${OriginSecret}:SecretString}}'
             CustomOriginConfig:
               OriginProtocolPolicy: https-only
               OriginSSLProtocols: [TLSv1.2]

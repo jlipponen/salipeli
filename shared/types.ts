@@ -8,7 +8,7 @@ export const characters: Character[] = [
 export const groups = ['legs','push','pull','core'] as const
 export type Group = typeof groups[number]
 // `stiff` says what happens when the character's flexibility L is below `mobility`:
-// 'risk' = always available with extra failure risk, 'fail' = available but the set always fails,
+// 'risk' = available with extra risk, 'fail' = available with a severe risk floor,
 // absent = locked.
 export type Exercise = {id:string; station:string; groups:Group[]; base:number; mobility:number; c:number; k:number; s:number; stiff?:'risk'|'fail'}
 // Time is active milliseconds from the start; a lift's `at` is the start of the set.

@@ -109,7 +109,7 @@ describe('device board', () => {
 })
 
 describe('remote board (mocked same-origin /api)', () => {
-  const ok = { best: { nick: 'Spurtti', charId: 'tuula', score: 300, ts: 1 }, rank: 7 }
+  const ok = { stored: false, best: 350, rank: 7 }
 
   it('reports a global rank only when the server accepted the score', async () => {
     const data = stubStorage('ok')
@@ -118,7 +118,10 @@ describe('remote board (mocked same-origin /api)', () => {
     const b = await load(true)
     expect(await b.begin()).toBe('t1')
     const r = await b.record(sub('Spurtti', 300, 't1'), 61000)
-    expect(r).toMatchObject({ label: fi.global, rank: 7, note: '' })
+    expect(r).toMatchObject({ label: fi.global, rank: 7, best:{score:350}, note: '' })
+    expect(fetch).toHaveBeenCalledWith('/api/scores',expect.objectContaining({
+      method:'POST', body:expect.stringContaining('"version":"1.0.0"')
+    }))
     // The local copy is always kept as well.
     expect(JSON.parse(data.get(key)!)[0].nick).toBe('Spurtti')
   })

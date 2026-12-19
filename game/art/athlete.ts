@@ -1,6 +1,6 @@
 import { paintFace } from './faces'
 import { illustrate } from './athletes/figure'
-import { poseRig, isIdlePose, standRise, drinkAngle, drawAs } from './sprites/pose'
+import { poseRig, isIdlePose, standRise, drinkAngle, drawAs, shoulderAt } from './sprites/pose'
 import type { Point } from './sprites/pixels'
 
 type Paint = string | CanvasGradient
@@ -34,17 +34,17 @@ const plus = ([x,y]:Point,u:number,v:number):Point => [x+u,y+v]
 const mix = ([x,y]:Point,[u,v]:Point,t=.5):Point => [x+(u-x)*t,y+(v-y)*t]
 
 /** Hand-painted, articulated daylight figures. Coordinates are logical pixels, origin at top centre. */
-export function body(id:string,pose:string,frame:number,fatigue:number,resolution=2):HTMLCanvasElement {
+export function body(id:string,pose:string,frame:number,fatigue:number,resolution=2,cable?:Point):HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = 128*resolution; canvas.height = 108*resolution
   const c = canvas.getContext('2d')!
   c.scale(resolution,resolution); c.translate(64,0); c.lineJoin='round'; c.lineCap='round'
-  drawAthlete(c,id,pose,frame,fatigue)
+  drawAthlete(c,id,pose,frame,fatigue,cable)
   return canvas
 }
 
 /** Also used for selection and results: crop the vector art before rasterising. */
-export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,frame:number,fatigue:number){
+export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,frame:number,fatigue:number,cable?:Point){
   // New machine moves borrow a body set-up (treadmill = walk, bench dumbbells = bench); the rig still knows the move.
   const pose = drawAs(move)
   const [base,shirt,bulk] = cast[id] ?? cast.tuula
@@ -61,7 +61,7 @@ export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,fra
   const chest = plus(convert(rig.chest),0,down ? 8 : -2-rise)
   const hip = plus(convert(rig.hip),0,down ? 7 : -1-rise)
   const face = plus(convert(rig.face),0,down ? 9 : bench ? 5 : 8-rise)
-  const shoulder = (i:number):Point => plus(chest,(i ? 1 : -1)*rig.span*(bulk===2?1.87:bulk===1?1.56:2.07), i ? -.5 : 1.2)
+  const shoulder = (i:number):Point => bench?convert(shoulderAt(rig,i,bulk)):plus(chest,(i ? 1 : -1)*rig.span*(bulk===2?1.87:bulk===1?1.56:2.07), i ? -.5 : 1.2)
   const arms = rig.arms.map(([a,b])=>[convert(a),convert(b)])
   const legs = rig.legs.map(([a,b])=>[convert(a),convert(b)])
   for(const [,heel] of legs)heel[1]=Math.min(100.7,heel[1])
@@ -69,10 +69,10 @@ export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,fra
   for (const [a,b] of arms) {
     // Idle rigs solve their own arm lengths and reach above the head on purpose.
     if(idle){b[1]-=rise;a[1]-=rise;continue}
-    if(b[1]<23){b[1]=Math.max(14,20+(b[1]-8)*.55);a[1]=(chest[1]+b[1])*.5}
+    if(!bench&&b[1]<23){b[1]=Math.max(14,20+(b[1]-8)*.55);a[1]=(chest[1]+b[1])*.5}
     if (pose==='idle'||walking||flex){b[1]-=rise; a[1]-=rise}
   }
-  if (walking) {
+  if (move==='walk') {
     const swing = Math.max(0, -Math.cos(frame*Math.PI/2))
     arms[1][1]=mix(arms[1][1],plus(hip,4,-5),swing)
   }
@@ -129,8 +129,9 @@ export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,fra
   }
   function barbell(){
     const [l,r]=arms.map(a=>a[1])
-    const mid=mix(l,r), half=Math.max(36,(r[0]-l[0])/2+10)
-    const a=plus(mid,-half,2.1),b=plus(mid,half,-2.1)
+    const mid=mix(l,r), half=bench?31:Math.max(36,(r[0]-l[0])/2+10)
+    const drop=half*(r[1]-l[1])/(r[0]-l[0])
+    const a=plus(mid,-half,-drop),b=plus(mid,half,drop)
     steel(a,b,3.1)
     for(const [p,d] of [[a,-1],[b,1]] as const){
       stroke(plus(p,-d*8,0),plus(p,-d*4,0),4.6,coal[2]); weight(p,false,d)
@@ -138,11 +139,11 @@ export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,fra
   }
   function handle(){
     if (!rig.cable)return
-    const end=convert(rig.cable), [left,right]=arms.map(a=>a[1])
-    const p=pose==='crunch'?plus(mix(left,right),0,-14):plus(right,6,0)
+    const end=cable?plus(cable,0,106):convert(rig.cable), [left,right]=arms.map(a=>a[1])
+    const p=pose==='pulldown'?mix(left,right):pose==='crunch'?plus(mix(left,right),0,-14):plus(right,6,0)
     stroke(end,p,1.65,ink);stroke(end,p,.6,'#999e9b')
-    for(const h of [left,right])stroke(p,h,2.9,coal[1])
-    oval(...end,5,5,ink);oval(...end,3.5,3.5,coal[0]);oval(...end,1.2,1.2,white)
+    if(pose==='pulldown')steel(plus(left,-6,2.6),plus(right,6,-2.6),3)
+    else for(const h of [left,right])stroke(p,h,2.9,coal[1])
     oval(...p,2.6,2.6,ginger[1])
   }
   function line(x:number,y:number,u:number,v:number,color:string,w:number){stroke([x,y],[u,v],w,color)}
@@ -205,12 +206,17 @@ export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,fra
   farHand?.();nearHand?.()
   paintFace(c,face,shape,pose,frame,fatigue,look?.dye,look?.tone)
   if(rig.bar==='front')barbell()
+  if(pose==='machinepress')for(const [i,[,p]] of arms.entries()){
+    steel([i?-8:-24,i?40:49],p,3.5)
+    stroke(plus(p,-3,1),plus(p,3,-1),4,coal[1])
+  }
   if(pose==='raise'||pose==='overhead'||pose==='curl'||move==='dbpress')for(const [,p] of arms){
     steel(plus(p,-8,0),plus(p,8,0),2.4)
     for(const d of [-1,1])weight(plus(p,d*7,0),true,d)
   }
   if(pose==='extension'){
     const a=plus(legs[0][1],-2,-4),b=plus(legs[1][1],3,-4)
+    steel(legs[0][0],a,3)
     stroke(a,b,8,coal[1]);stroke(plus(a,0,-2),plus(b,0,-2),2,coal[0]);oval(...a,4,4,ink);oval(...a,1.7,1.7,ginger[1])
   }
   if(pose!=='crunch')handle()
