@@ -268,12 +268,14 @@ describe('replay validation', () => {
         const max = maxKg(c, e)
         const kg = Math.ceil(b.showLoad * max / b.kgStep) * b.kgStep
         const single = lift({ exercise: e.id, kg, reps: 1, viewers: b.maxViewers })
-        const actions: Action[] = []
-        let at = 0
-        while (replay(c, actions, at).energy > 2) {
-          actions.push({ ...single, at })
-          at += b.repMs
-        }
+        const singles = (n: number) => Array.from({ length: n }, (_, i): Action => ({ ...single, at: i * b.repMs }))
+        // Energy only falls as singles are added: binary-search the first count that leaves 2 or less
+        // (an exhausted log throws), instead of replaying an ever-growing log once per single.
+        const spent = (n: number) => { try { return replay(c, singles(n), n * b.repMs).energy <= 2 } catch { return true } }
+        let lo = 0, hi = 1
+        while (!spent(hi)) hi *= 2
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (spent(mid)) hi = mid; else lo = mid + 1 }
+        const actions = singles(lo), at = lo * b.repMs
         actions.push({ ...single, at, kg: Math.floor(b.maxLoad * max / b.kgStep) * b.kgStep, reps: b.maxReps })
         const result = replay(c, actions, at)
         expect(result.energy).toBe(0)
