@@ -7,6 +7,7 @@ import { storage, begin, record } from './board'
 import { fx, music, toggle, unlock } from './audio'
 import { enter, type Workout } from './gym'
 import { prefetchRoom } from './stage'
+import { records } from './whiteboards'
 
 let chosen:Character=characters.find(c=>c.id===storage.read('salipeli.id'))??characters[2]
 let gym:Workout|undefined, nick='', token='', card:Promise<File|null>|null=null, starting=false
@@ -21,10 +22,13 @@ function resize(){
   // stale on phones (meta viewport, toolbars, entering fullscreen) without a resize event.
   const box=safe.getBoundingClientRect(),vv=window.visualViewport
   const width=Math.min(box.width||innerWidth,innerWidth,vv?vv.width*vv.scale:Infinity)
-  const height=Math.min(box.height||innerHeight,innerHeight,vv?vv.height*vv.scale:Infinity)
+  const editing=document.activeElement?.matches('#login input')
+  const height=Math.min(box.height||innerHeight,innerHeight,!editing&&vv?vv.height*vv.scale:Infinity)
   const w=width-px(s.paddingLeft)-px(s.paddingRight),h=height-top-bottom
   const scale=Math.min(w/960,h/540)
   document.documentElement.style.setProperty('--scale',String(scale))
+  document.documentElement.style.setProperty('--world-width',`${width/scale}px`)
+  document.documentElement.style.setProperty('--world-height',`${height/scale}px`)
   document.documentElement.style.setProperty('--safe-shift',`${(top-bottom)/2}px`)
   document.documentElement.style.setProperty('--touch',Math.max(50,Math.ceil(44/scale))+'px')
   if(portraitMode.matches&&gym)pause()
@@ -70,12 +74,18 @@ async function start(){
   if(starting||gym)return
   const input=$<HTMLInputElement>('#login input')
   nick=input.value.normalize('NFC').trim()
-  if(!validNick(nick)){input.focus();toast(fi.invalid,3500);return}
-  fullscreen();starting=true;input.blur();storage.put('salipeli.nick',nick);storage.put('salipeli.id',chosen.id)
+  if(!nick)nick=fi.guest+crypto.getRandomValues(new Uint32Array(1))[0]%1000000
+  if(!validNick(nick)){toast(fi.invalid,3500);return}
+  starting=true;input.blur();fullscreen();storage.put('salipeli.nick',nick);storage.put('salipeli.id',chosen.id)
   toast('');fx('start');overlay(fi.loading,'','starting')
   try{
     token=await begin()
-    gym=await enter(chosen,complete)
+    gym=await enter(chosen,complete,action=>{
+      if(!gym)return
+      gym.paused=true;music(false)
+      if(action==='records')records()
+      else void board(nick)
+    })
     modal.replaceChildren();void wake()
     if(document.hidden||portraitMode.matches)pause();else music(true)
   }finally{starting=false}
@@ -86,16 +96,15 @@ window.addEventListener('orientationchange',()=>setTimeout(resize,250))
 document.addEventListener('fullscreenchange',()=>requestAnimationFrame(resize))
 new ResizeObserver(()=>resize()).observe(safe)
 const touch=matchMedia('(pointer:coarse)')
-/** Full screen on the first tap (and again after the browser left it): hides the address and navigation bars. */
+/** Request fullscreen only on start, never while editing the nickname. */
 function fullscreen(){
   const root=document.documentElement as HTMLElement&{webkitRequestFullscreen?:()=>void}
   // Phones and tablets only: on a desktop a click should not take over the screen (F11 is there).
   if(!touch.matches||document.fullscreenElement||!document.fullscreenEnabled&&!root.webkitRequestFullscreen)return
-  const done=()=>{(screen.orientation as ScreenOrientation&{lock?:(o:string)=>Promise<void>}).lock?.('landscape').catch(()=>{})}
+  const done=()=>{(screen.orientation as ScreenOrientation&{lock?:(o:string)=>Promise<void>})?.lock?.('landscape').catch(()=>{})}
   if(root.requestFullscreen)root.requestFullscreen({navigationUI:'hide'}).then(done,()=>{})
   else root.webkitRequestFullscreen?.()
 }
-window.addEventListener('click',fullscreen,{capture:true})
 portraitMode.addEventListener('change',e=>{if(e.matches)pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 window.addEventListener('pagehide',pause)

@@ -44,12 +44,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build
+        env:
+          VITE_USE_REMOTE_LEADERBOARD: "true"
         run: npm run build
-      - name: Debug OIDC claims
-        run: |
-          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
-          echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq '{sub, aud, iss, repository, ref, job_workflow_ref}'
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
@@ -84,7 +81,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Skip gracefully if the backend has not been written yet
       - name: Check backend
         id: chk
         run: |
@@ -105,13 +101,9 @@ jobs:
         if: steps.chk.outputs.has == 'true'
         run: |
           set -euo pipefail
+          npm run build:backend
           for f in session post-score get-scores; do
-            mkdir -p "build/$f"
-            # AWS SDK v3 is included in the Node.js 22 runtime, so it is not bundled
-            npx esbuild "backend/src/$f.ts" --bundle --platform=node --target=node22 \
-              --format=esm --external:@aws-sdk/* --minify \
-              --outfile="build/$f/index.mjs"
-            (cd "build/$f" && zip -q -r "../$f.zip" index.mjs)
+            (cd "backend/dist/$f" && zip -q "../$f.zip" index.mjs)
           done
       - uses: aws-actions/configure-aws-credentials@v6
         if: steps.chk.outputs.has == 'true'
@@ -124,7 +116,6 @@ jobs:
           set -euo pipefail
           for f in session post-score get-scores; do
             aws lambda update-function-code --function-name "salipeli-$f" \
-              --zip-file "fileb://build/$f.zip" >/dev/null
-            aws lambda wait function-updated --function-name "salipeli-$f"
+              --zip-file "fileb://backend/dist/$f.zip" >/dev/null
             echo "salipeli-$f updated"
           done

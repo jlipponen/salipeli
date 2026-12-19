@@ -58,7 +58,14 @@ export const walls=objects.filter(o=>o.type==='wall').map(o=>o.line!)
 export const door=objects.find(o=>o.type==='door')!.line!
 export const room=objects.find(o=>o.type==='room')!.line!
 export const areas=objects.filter(o=>o.type==='area').map(o=>({name:o.name,...rect(o)}))
-export const areaCentre=(name:string)=>{const a=areas.find(a=>a.name===name)!;return project({x:a.x+a.w/2-.5,y:a.y+a.h/2-.5})}
+export function areaCentre(name:string){
+  const a=areas.find(a=>a.name===name)!
+  const p=project({x:a.x+a.w/2-.5,y:a.y+a.h/2-.5})
+  // Frame the wall boards above the floor as well as the equipment.
+  if(name==='lifting')p.y-=120
+  if(name==='backroom')p.y-=85
+  return p
+}
 const points=objects.filter(o=>o.point)
 /** A named point: station, NPC spot, spawn or prop. Stations win over props of the same name. */
 export function spot(name:string):Point{

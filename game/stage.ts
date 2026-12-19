@@ -110,8 +110,10 @@ export class Stage {
   }
   person(id:string,pos:Point,pose:string,frame:number,left:boolean,station:string,now:number,fatigue=0,aura=0,player=false){
     const p=project(pos)
-    const key=[id,pose,frame,fatigue].join(':')
-    this.texture(key,()=>body(id,pose,frame,fatigue))
+    const s=station?stance(pose,station):undefined
+    const move=s?.move??pose
+    const key=[id,move,frame,fatigue,s?.cable].join(':')
+    this.texture(key,()=>body(id,move,frame,fatigue,2,s?.cable))
     let sprite=this.actors.get(id)
     if(!sprite){sprite=this.scene.add.image(0,0,key).setOrigin(.5,1).setScale(.5);this.actors.set(id,sprite)}
     let g=this.feet.get(id)
@@ -121,7 +123,6 @@ export class Stage {
     // Step up onto the raised platform over the last tile, also for a lifter waiting at a lane.
     const off=Math.min(...lanes.map(l=>Math.hypot(pos.x-l.x,pos.y-l.y)))
     if(off<1)p.y-=DECK*(1-off)
-    const s=station?stance(pose,station):undefined
     // A phone sitter on a bench also clears the resting bar so it does not cut across the body.
     this.use(id,station&&(lifts.has(pose)||pose==='phone'&&kindOf(station)==='bench')?station:'')
     const at={x:p.x+(s?.dx??0),y:p.y+(s?.dy??0)}
@@ -130,10 +131,10 @@ export class Stage {
     const baseline=pose==='down'?0:2
     // Depth: the ground point under the feet, plus the machine's bias; the player wins exact ties.
     const z=depthFor(pos.x,pos.y)+(s?.depth??0)+(player?.01:0)
-    this.cast(id,key,at,left,`${id}:${pose}:${Math.floor(frame)}`).setVisible(true).setDepth(z-.02)
+    this.cast(id,key,{x:at.x,y:p.y},left,`${id}:${move}:${Math.floor(frame)}`).setVisible(true).setDepth(z-.02)
     g.setDepth(z-.01)
-    g.fillStyle(0x33271c,.13).fillEllipse(at.x,at.y-2,42,10)
-    g.fillStyle(0x241d18,.22).fillEllipse(at.x,at.y-2,31,5)
+    g.fillStyle(0x33271c,.13).fillEllipse(at.x,p.y-2,42,10)
+    g.fillStyle(0x241d18,.22).fillEllipse(at.x,p.y-2,31,5)
     if(player){
       g.lineStyle(5,0x133b32).strokeEllipse(p.x,p.y-2,56,19)
       g.lineStyle(3,0xffc764).strokeEllipse(p.x,p.y-2,56,19)
@@ -154,7 +155,7 @@ export class Stage {
         }
       }
     }
-    const jitter=!reduced&&fatigue===3?Math.round(Math.sin(now/31)*1.7):0
+    const jitter=!s&&!reduced&&fatigue===3?Math.round(Math.sin(now/31)*1.7):0
     // The player wins ties so a visitor on the same row never hides them.
     sprite.setTexture(key).setPosition(Math.round(at.x)+jitter,Math.round(at.y)+baseline).setFlipX(left).setDepth(z)
     // Never lose the player behind a tall machine: other equipment in front of the body turns see-through.

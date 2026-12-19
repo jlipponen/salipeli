@@ -7,7 +7,7 @@ export type Pair = [Chain, Chain]
 export type Rig = {
   hip: Point; chest: Point; face: Point
   legs: Pair; arms: Pair; span: number
-  bar?: 'front' | 'back'; cable?: Point
+  bar?: 'front' | 'back'; cable?: Point; slope?: number
 }
 
 const plus = ([x,y]: Point, u: number, v: number): Point => [x+u,y+v]
@@ -31,13 +31,17 @@ export const isIdlePose = (pose: string) => fresh.has(pose)
 export const standRise = (id: string) => id==='jonna'||id==='kalle' ? 4 : 3
 /** Shoulder pivot in rig units, matching `shoulder()` in athlete.ts. */
 export function shoulderAt(rig: Rig, i: number, bulk: number): Point {
+  if(rig.slope!==undefined){
+    const dx=(i?1:-1)*Math.sign(-rig.slope)*(6+bulk)
+    return plus(rig.chest,dx/UX,(dx*rig.slope-2)/UY)
+  }
   const k = bulk===2 ? .89 : bulk===1 ? .74 : .99
   return [rig.chest[0]+(i ? 1 : -1)*rig.span*k, rig.chest[1]+(i ? -.88 : -.28)]
 }
 // Rig units are 2.1 px across and 2.85 px down. Limb lengths in logical pixels.
 const UX = 2.1, UY = 2.85, UPPER = 15, FORE = 14.5, THIGH = 18.5, SHIN = 18
 /** How athlete.ts draws a pose: new machine moves borrow an existing body set-up (props aside). */
-export const drawAs = (pose: string) => ({run:'walk',crosstrainer:'walk',erg:'row',dbpress:'bench'} as Record<string,string>)[pose] ?? pose
+export const drawAs = (pose: string) => ({run:'walk',erg:'row',dbpress:'bench',benchNorth:'bench',incline:'bench'} as Record<string,string>)[pose] ?? pose
 /** Two-bone solve: the hand (or foot) is clamped to the reach, the joint bends to `side`
  * (+1 bends to the left of the shoulder→hand direction on screen, -1 to the right). */
 export function joint(a: Point, b: Point, side: number, l1 = UPPER, l2 = FORE): Chain {
@@ -213,8 +217,9 @@ export function drinkAngle(f: number) {
 }
 
 export function poseRig(id: string, pose: string, f: number, fatigue: number, bulk: number): Rig {
-  // Interpolate contact points together, so the prop never outruns the hands.
-  if (!Number.isInteger(f)) {
+  // Interpolate contact points together, except for the crank: a linear
+  // midpoint would shorten its radius and turn the pedal path into a diamond.
+  if (!Number.isInteger(f) && pose!=='cycle') {
     const start = Math.floor(f), t = f-start
     const a = poseRig(id,pose,start,fatigue,bulk), b = poseRig(id,pose,(start+1)%4,fatigue,bulk)
     const mix = (u:Point,v:Point):Point => [u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t]
@@ -226,7 +231,7 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
   const beat = (a: number, b: number, c: number, d: number) => [a,b,c,d][f]
   const wave = beat(0,1,2,1), stride = beat(1,0,-1,0)
   const slump = Math.max(0,fatigue - 1)
-  const tremor = fatigue === 3 ? beat(-1,0,1,0) : 0
+  const tremor = fatigue === 3 ? -Math.cos(f*Math.PI/2) : 0
   const span = 4 + bulk * 2
   const strideWidth = 4 + bulk
   const planted = (w: number, bend = 0): Pair => [
@@ -296,20 +301,20 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       rig.arms = [[[0,31],[-4+stride,31]],[[11,31],[18,31]]]
       break
     case 'squat': {
-      const depth = beat(0,4,8,5)
-      rig.hip = [-Math.floor(depth/3),Math.min(29,22+depth)]
-      stand(Math.floor(depth/3),15+depth,Math.floor(depth/3))
-      rig.legs = planted(strideWidth + 2,Math.floor(depth/3))
-      rig.arms = bent(span+3,20+depth,span+5,13+depth)
+      const depth = beat(0,3,6,4)
+      rig.hip = [-depth*.5,22+depth]
+      stand(depth*.28,15+depth*1.2,depth*.2)
+      rig.legs = planted(strideWidth+2,depth*.22)
+      rig.arms = bent(span+4,18+depth*1.2,span+5,13+depth*1.2)
       rig.bar = 'back'
       break
     }
     case 'deadlift': {
       const dip = beat(7,3,0,4)
-      rig.hip = [-Math.floor(dip/2),22+Math.floor(dip/2)]
-      stand(Math.floor(dip/2),15+dip,Math.floor(dip/2))
-      rig.legs = planted(strideWidth+1,Math.floor(dip/3))
-      rig.arms = bent(span+1,20+dip,span+2,22+Math.min(6,dip))
+      rig.hip = [-dip*.5,22+dip*.62]
+      stand(dip*.46,15+dip,dip*.44)
+      rig.legs = planted(strideWidth+1,dip*.23)
+      rig.arms = bent(span+1,18.5+dip,span+2,24+dip)
       rig.bar = 'front'
       break
     }
@@ -318,7 +323,7 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       rig.hip = [-1,22+dip]
       stand(1,15+dip,f===0 ? 3 : 0)
       rig.legs = planted(strideWidth + 2,Math.floor(dip/3))
-      rig.arms = bent(span+5,beat(26,15,14,6),span+7,beat(28,19,1,-4))
+      rig.arms = bent(span+5,beat(26,15,14,6),span+7,beat(31,19,9,3))
       rig.bar = 'front'
       break
     }
@@ -327,19 +332,26 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       rig.hip = [0,22+dip]
       stand(0,15+dip)
       rig.legs = f === 2 ? [[[-7,30],[-12,33]],[[9,27],[9,32]]] : planted(strideWidth)
-      rig.arms = bent(span+3,beat(20,23,11,6),span+4,beat(16,19,0,-4))
+      rig.arms = bent(span+3,beat(17,20,11,6),span+4,beat(13,16,7,3))
       rig.bar = 'front'
       break
     }
-    case 'bench': {
-      rig.hip = [3,24]
-      rig.chest = [-6,21]
-      rig.face = [-13,16]
-      rig.span = 3
-      rig.legs = [[[10,23],[10,33]],[[14,22],[16,32]]]
-      const x = beat(11,9,6,10), y = beat(22,11,3,12)
-      rig.arms = [[[-6-x,y+3],[-15,y]],[[-6+x,y+2],[3,y-1]]]
-      rig.bar = 'front'
+    case 'bench': case 'benchNorth': case 'incline': case 'dbpress': {
+      // The far end of a north-facing pad recedes UP the screen. A simple
+      // horizontal flip would leave the shoulders and feet off the pad.
+      const north=pose==='benchNorth'||pose==='incline', incline=pose==='incline'
+      rig.slope=north?.468:-.468
+      rig.hip=[4.8,north?23:19.6]
+      rig.chest=[-3.4,incline?22.1:north?25.9:16.4]
+      rig.face=[-11,incline?19.8:north?25.4:11.3]
+      rig.legs=north?[[[16,22],[16,33]],[[9,19],[9,30]]]:[[[9,22],[9,33]],[[16,20],[16,30]]]
+      const t=beat(0,.55,1,.4), spread=pose==='dbpress'?17-6*t:13
+      for(const i of [0,1]){
+        const side=(i?1:-1)*(north?-1:1), dx=side*spread
+        const hand=plus(rig.chest,(dx+3*(1-t))/UX,(dx*rig.slope-12-16*t)/UY)
+        rig.arms[i]=joint(shoulderAt(rig,i,bulk),hand,side,16,15.5)
+      }
+      if(pose!=='dbpress')rig.bar='front'
       break
     }
     case 'press': {
@@ -355,8 +367,8 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
     case 'extension': {
       rig.hip = [-4,23]
       stand(-5,15)
-      const reach = beat(0,7,10,6), lift = beat(0,3,11,4)
-      rig.legs = [[[4,24],[5+reach,33-lift]],[[8,23],[9+reach,32-lift]]]
+      const a=beat(0,.8,1.6,.65), reach=9*Math.sin(a), drop=6.7*Math.cos(a)
+      rig.legs = [[[4,24],[4+reach,24+drop]],[[8,22],[8+reach,22+drop]]]
       rig.arms = [[[-11,20],[-9,25]],[[1,20],[4,24]]]
       break
     }
@@ -366,7 +378,7 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       break
     case 'overhead':
       stand(0,17-wave)
-      rig.arms = bent(span+beat(7,6,3,5),beat(20,16,8,14),span+beat(6,7,4,6),beat(13,8,0,6))
+      rig.arms = bent(span+beat(7,6,3,5),beat(18,14,9,13),span+beat(6,7,4,6),beat(13,8,4,7))
       break
     case 'raise':
       stand(0,16)
@@ -376,18 +388,18 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       rig.hip = [-4,29]
       stand(beat(0,-4,-9,-5),beat(22,21,22,21))
       rig.span = 2
-      rig.legs = [[[4,27],[13,33]],[[9,26],[16,31]]]
+      rig.legs = [[[4,25],[13,30]],[[9,24],[16,28]]]
       const reach = beat(13,7,-1,6)
-      rig.arms = [[[reach-8,24+wave],[reach,24]],[[reach-5,22],[reach+3,22]]]
+      for(const i of [0,1])rig.arms[i]=joint(shoulderAt(rig,i,bulk),[reach+i*2,24-i],1)
       rig.cable = [20.3,29]
       break
     }
     case 'twist': {
-      const reach = beat(15,1,-15,-1)
+      const reach = beat(13,1,-13,-1)
       stand(4*stride,16,2*stride)
       rig.span = 3
       rig.legs = planted(strideWidth+2)
-      rig.arms = [[[Math.round(reach/2)-4,21],[reach-1,20]],[[Math.round(reach/2)+4,20],[reach+2,19]]]
+      for(const i of [0,1])rig.arms[i]=joint(shoulderAt(rig,i,bulk),[reach-1+i*2,18-i],i?-1:1)
       rig.cable = [26,17]
       break
     }
@@ -402,10 +414,6 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       break
     }
     // ---- Machines added for the whole floor (owner, 19 Dec). Hands are solved with joint() so the arms keep length.
-    case 'dbpress': {
-      // The flat-bench press with a dumbbell in each hand (athlete.ts draws them): the bench rig without a bar.
-      const r = poseRig(id,'bench',f,fatigue,bulk); delete r.bar; return r
-    }
     case 'pulldown': case 'machinepress': case 'machinecrunch': {
       // Upright on a machine seat: knees forward, feet down.
       rig.hip = [-3,24]
@@ -421,30 +429,36 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       // Pulldown: bar from overhead to the chest; machine press: handles from the shoulders to overhead.
       const t = pose === 'pulldown' ? beat(0,.5,1,.5) : beat(1,.5,0,.5)
       for (const i of [0,1]) {
-        const top: Point = [1+i*1.2,6.4-i*.4], low: Point = [3.4+i*1.2,15.8-i*.4]
-        rig.arms[i] = joint(shoulderAt(rig,i,bulk),[top[0]+(low[0]-top[0])*t,top[1]+(low[1]-top[1])*t],1,UPPER*1.05,FORE*1.05)
+        const side=i?1:-1
+        const hand:Point=[-1+side*6+2*t,7.8-side*1.9+8*t]
+        rig.arms[i] = joint(shoulderAt(rig,i,bulk),hand,side,UPPER*1.08,FORE*1.08)
       }
       if (pose === 'pulldown') rig.cable = [2.4,-1.5]
       break
     }
     case 'hack': {
-      // Squat depth on the sled, hands on the shoulder pads; no bar.
-      const depth = beat(0,4,8,5)
-      rig.hip = [-Math.floor(depth/3),Math.min(29,22+depth)]
-      stand(Math.floor(depth/3)-1,15+depth,Math.floor(depth/3)-1)
-      rig.legs = planted(strideWidth + 2,Math.floor(depth/3))
-      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[rig.chest[0]+2.2+i*1.4,rig.chest[1]-3.2],-1)
+      // Slide down and forward along the rails, feet fixed on the low plate.
+      const depth = beat(0,3,6,3.5)
+      rig.hip = [-5+depth*.65,22+depth]
+      stand(rig.hip[0]-4,16+depth,-1)
+      rig.span=3
+      for(const i of [0,1]){
+        const foot:Point=[-1+i*8,33-i*2.4]
+        rig.legs[i]=[knee(plus(rig.hip,i?2:-2,-1),foot,18),foot]
+        rig.arms[i]=joint(shoulderAt(rig,i,bulk),plus(rig.chest,-1+i*6,-3-i),i?1:-1)
+      }
       break
     }
     case 'cycle': {
-      rig.hip = [-3,22]
-      rig.chest = [1.5,15.2]; rig.face = [4.6,8.4+tremor*.3]
+      rig.hip = [-3,20]
+      rig.chest = [3,14.4]; rig.face = [6,8+tremor*.3]
+      rig.span=2.5
       const a = f*Math.PI/2
       for (const i of [0,1]) {
-        const b = a+i*Math.PI, foot: Point = [3+2.6*Math.cos(b),30.2+2.6*Math.sin(b)]
-        const root: Point = [rig.hip[0]+(i?1:-1)*.6,rig.hip[1]]
-        rig.legs[i] = joint(root,foot,-1,THIGH,SHIN)
-        rig.arms[i] = joint(shoulderAt(rig,i,bulk),[9+i*1.2,16.6-i*.4],-1)
+        const b = a+i*Math.PI, foot: Point = [3+i*4+2.6*Math.cos(b),29.5-i*1.8+2.4*Math.sin(b)]
+        const root: Point = [rig.hip[0]+(i?1:-1)*2,rig.hip[1]]
+        rig.legs[i] = [knee(root,foot,19.5),foot]
+        rig.arms[i] = joint(shoulderAt(rig,i,bulk),[3+i*7.8,22.6-i*2.7],1)
       }
       break
     }
@@ -453,7 +467,7 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       rig.hip = [-1,21+d]
       rig.chest = [.4,14+d]; rig.face = [1.6,6.2+d+tremor*.3]
       rig.legs = [[[-2.5,27+d],[-7,29.5+d]],[[-1,26.5+d],[-5.6,29+d]]]
-      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[2.2+i*1.2,21.2-i*.4],-1)
+      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[-5+i*11.4,24-i*4],i?1:-1,15.5,15.5)
       break
     }
     case 'pullup': case 'legraise': {
@@ -466,13 +480,13 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
         const r = beat(0,.55,1,.55)
         rig.legs = [[[-.4+5*r,29.4-3.6*r],[-.6+10.6*r,33.4-9.2*r]],[[.6+5*r,29-3.6*r],[.4+10.6*r,33-9.2*r]]]
       }
-      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[-1.4+i*3,6.2-i*.4],1,UPPER*1.12,FORE*1.12)
+      for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[-7+i*14,11.6-i*4.8],i?1:-1,UPPER*1.12,FORE*1.12)
       break
     }
     case 'hipthrust': {
       // Shoulders on the bench, feet planted, hips drive up; hands hold the bar on the hips.
       const r = beat(0,.55,1,.55)
-      rig.chest = [-7,24.5-1.6*r]; rig.face = [-12.6,21.6-.6*r]
+      rig.chest = [-7,23]; rig.face = [-12.6,17.9-.6*r]
       rig.hip = [1,30.5-5.2*r]
       rig.span = 3
       rig.legs = [[[7.6,27.2-1.8*r],[9.4,33]],[[9,26.8-1.8*r],[11,32.4]]]
@@ -498,8 +512,44 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       for (const i of [0,1]) rig.arms[i] = joint(shoulderAt(rig,i,bulk),[rig.chest[0]+(i?1.6:-.6),rig.chest[1]-3],-1)
       break
     }
-    case 'run': case 'crosstrainer': return poseRig(id,'walk',f,fatigue,bulk)
-    case 'erg': return poseRig(id,'row',f,fatigue,bulk)
+    case 'run': {
+      rig.hip=[0,21-Math.abs(stride)]
+      stand(2,rig.hip[1]-6.8,1)
+      rig.span=2
+      for(const i of [0,1]){
+        const s=(i?1:-1)*stride
+        const kick=f===(i?3:1)
+        rig.legs[i]=[[3+s*4,26-Math.max(0,s)*3],[s*9-(kick?6:0),kick?28:32-s*1.6]]
+        rig.arms[i]=[[1-s*5,19],[6-s*6,18+s*3]]
+      }
+      break
+    }
+    case 'crosstrainer': {
+      rig.hip=[-1,21.5]
+      stand(1,14.5,.8)
+      rig.span=3
+      for(const i of [0,1]){
+        const s=(i?1:-1)*stride
+        const foot:Point=[-4+i*5+3*s,33-i*1.6-s*.65]
+        rig.legs[i]=[knee(plus(rig.hip,i?2:-2,-1),foot),foot]
+        rig.arms[i]=joint(shoulderAt(rig,i,bulk),[7+i*7-1.2*s,10-i*2.5],1)
+      }
+      break
+    }
+    case 'erg': {
+      // Sliding seat, then a torso hinge and arm pull; shoes remain strapped in.
+      const drive=beat(0,.85,1,.35),pull=beat(0,.2,1,.15)
+      rig.hip=[1-9*drive,27.5+3*drive]
+      stand(rig.hip[0]+4-8*pull,rig.hip[1]-7)
+      rig.span=2
+      for(const i of [0,1]){
+        const foot:Point=[6+i*4,27-i*1.5]
+        rig.legs[i]=[knee(plus(rig.hip,i?2:-2,0),foot),foot]
+        rig.arms[i]=joint(shoulderAt(rig,i,bulk),[13-18*pull+i*2,22+2*pull-i],1)
+      }
+      rig.cable=[16,22]
+      break
+    }
     default: {
       const bob = wave*(fatigue>=2?.6:.24)
       const lean = id==='tiina'||id==='jonna'||id==='mirror' ? -1.4 : id==='make' ? 0 : .9

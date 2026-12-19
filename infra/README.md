@@ -1,87 +1,89 @@
-# Publish Salipeli
+# Global leaderboard deployment
 
-Run these commands **from the repository root**. No AWS account is needed for local play or tests. Publishing creates billable resources and a public URL: confirm the account, region and release first. Deploy and smoke-test **dev** before separately approving **prod**.
+Production uses an existing private S3 bucket and CloudFront distribution.
+CloudFront forwards `/api/*` to the HTTP API in `eu-north-1`, preserving the
+path and injecting `X-Origin-Verify`. All clients use relative URLs. Do not
+deploy another stack, add CORS or put secrets in Vite variables.
 
-## Build and validate locally
+## Local checks
 
-Use Node.js 22.12+ (22 or 24), npm, and for deployment a recent SAM CLI and AWS CLI v2. Use an approved AWS profile, not keys in the repo. `npm run dev` uses the device board by default. `VITE_USE_REMOTE_LEADERBOARD=true` is a **build-time** switch; a remote build needs the same-origin `/api/*` routes and falls back to the device board if disconnected.
+From the repository root, using Node.js 22.12+:
 
 ```sh
 npm ci
-npm test
+npm run typecheck
+npm test -- tests/api.test.ts tests/board.test.ts
+npm run build:backend
 VITE_USE_REMOTE_LEADERBOARD=true npm run build
-node backend/build.mjs
-sam validate --lint --template-file infra/template.yaml --region eu-north-1
+node tests/mock-api.mjs dist
 ```
 
-The Vite site is `dist/`. The separate esbuild step bundles the shared rules and locked AWS SDK into `backend/dist/{startSession,getScores,postScore}/index.cjs`. These three folders are the template's `CodeUri` inputs; `index.handler` is the exported function in each. Deploy the template directly, **not** a stale `.aws-sam` build. Rebuild both targets when changing scoring or balance. The Vitest API tests use an in-memory SDK mock; SAM local is not needed and would otherwise need a table and explicit environment settings.
+Open `http://127.0.0.1:4177/` and complete a workout lasting at least one
+minute. Check the result and global board. With the mock, a nickname starting
+with `Kaatu` simulates an outage; the result should show a device rank and
+a warning. Stop the mock with Ctrl+C. The mock is not a validator; Vitest
+exercises the real handlers with in-memory SDK replacements. Neither requires
+AWS credentials. For device-only play, use `npm run dev` without the flag.
 
-## Deploy an isolated stack
+## Production release
 
-The example uses Stockholm (`eu-north-1`); Ireland (`eu-west-1`) also works. Keep the same region on updates. CloudFront is global. For production repeat the build and deploy in the approved profile with `STAGE=prod`, which creates a different stack, bucket, secret, distribution and table. **Do not change the stage of an existing stack.** Production enables DynamoDB deletion protection. Review the change set before confirming it.
+Pushes to `main` and manual runs of [deploy.yml](../.github/workflows/deploy.yml)
+publish production code after type checks and tests. Confirm the release before
+triggering either. The workflow uses these GitHub Actions variables:
 
-```sh
-export AWS_PROFILE=your-approved-profile
-export AWS_REGION=eu-north-1
-STAGE=dev
-STACK="salipeli-$STAGE"
-aws sts get-caller-identity
-sam deploy --template-file infra/template.yaml --region "$AWS_REGION" \
-  --stack-name "$STACK" --parameter-overrides "Stage=$STAGE" \
-  --resolve-s3 --capabilities CAPABILITY_IAM --confirm-changeset --no-fail-on-empty-changeset
-```
+| Variable | Target |
+| --- | --- |
+| `AWS_ROLE_ARN` | OIDC role `salipeli-github-deploy` |
+| `AWS_REGION` | `eu-north-1` |
+| `S3_BUCKET` | `salipeli-web-171034699777-eu-north-1` |
+| `CF_DISTRIBUTION_ID` | `E1NHL66R5MYWZD` |
 
-CloudFormation generates a Secrets Manager value and supplies `SESSION_SECRET` to the two POST Lambdas at deployment. The read/write Lambdas receive `SCORES_TABLE` and scoped DynamoDB access. Never set these in Vite. Restrict access to Lambda configuration. If rotating the secret, update both POST functions together to re-resolve it (rotation alone does not refresh dynamic references); outstanding sessions will expire. Allow for Secrets Manager, logs, requests, bandwidth and storage in the deployment budget.
+The frontend job builds `dist/` with the remote board enabled, uploads
+`index.html` last and invalidates CloudFront. The backend job checks for all
+three `backend/src/` entry points, then uses `npm run build:backend` to create
+one `backend/dist/<name>/index.mjs` per function. Each ZIP contains just
+`index.mjs` at the root. Lambda provides AWS SDK v3; esbuild includes the
+shared workout rules. The deployment role updates code only. The project
+owner manages infrastructure, roles and Lambda configuration separately.
 
-## Upload the game
+### Optional isolated SAM stack
 
-The private bucket only grants object reads to its CloudFront distribution via OAC. CloudFront sends `/api/*` to the HTTP API's `$default` stage, preserving `/api` and forwarding `limit` and `nick`. No browser-side origin configuration or CORS setup is needed. Upload assets before replacing the entry page; leave older hashed files available for open tabs.
+[`template.yaml`](template.yaml) is an alternative for a separately approved,
+billable stack, **not** a description of existing production resources.
+The workflow never deploys it. Build the backend first. Supply `Stage=dev`
+and `HmacParameterName` pointing to a separate, pre-created SSM SecureString
+in the stack's region, encrypted with the default SSM key. Pass its absolute
+name, not its value. The stack generates its own origin secret in Secrets
+Manager, configures CloudFront and Lambda together, and creates a separate
+bucket, distribution, HTTP API, functions and table. Unlike production,
+its API cache policy allows up to 15 seconds of CloudFront caching.
 
-```sh
-output() {
-  aws cloudformation describe-stacks --stack-name "$STACK" \
-    --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue | [0]" --output text
-}
-BUCKET=$(output Bucket)
-DISTRIBUTION=$(output DistributionId)
-export SITE=$(output SiteUrl)
-printf '%s\n' "$BUCKET" "$DISTRIBUTION" "$SITE"
-aws s3 sync dist/ "s3://$BUCKET/" --exclude 'index.html'
-aws s3 cp dist/index.html "s3://$BUCKET/index.html" --content-type 'text/html; charset=utf-8' --cache-control no-cache
-aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths '/*'
-```
+| HTTP API v2 route | Existing Lambda (`index.handler`, Node.js 22, arm64) |
+| --- | --- |
+| `POST /api/session` | `salipeli-session` |
+| `POST /api/scores` | `salipeli-post-score` |
+| `GET /api/scores`, `GET /api/scores/me?nick=Tuula` | `salipeli-get-scores` |
 
-## Dev smoke test
+All functions require `ORIGIN_SECRET`. The POST handlers decrypt `HMAC_PARAM`
+(`/salipeli/hmac-secret`) via SSM and cache the key per warm runtime. Recycle
+both POST runtimes when rotating the key. Never expose either secret to clients.
 
-Wait for distribution propagation and invalidation. Verify the printed URL is **dev**. Open it on a phone, play a workout with at least one completed set for 60+ seconds and check the result and global board. Then run the following against the same CloudFront URL. It writes one `Savu75` dev score after a real minute; use a fresh dev nickname if this one already has a higher score. The fixture is Tuula's 85 kg × 8 squat: 68 × 1.10 rounded to 75.
+## Storage and limits
 
-```sh
-[ "$STAGE" = dev ] && node --input-type=module <<'JS'
-import assert from 'node:assert/strict'
-import { setTimeout as wait } from 'node:timers/promises'
-async function api(path, body) {
-  const res = await fetch(process.env.SITE + '/api/' + path, body && {
-    method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)
-  })
-  if (!res.ok) throw Error(`${path}: ${res.status}`)
-  return res.json()
-}
-assert.ok(Array.isArray((await api('scores?limit=50')).scores))
-const {token} = await api('session', {})
-assert.ok(token)
-await wait(61_000)
-const nick = 'Savu75'
-const sets = [{kind:'lift', exercise:'squat', at:5000, kg:85, reps:8, success:true, viewers:0}]
-const saved = await api('scores', {token, nick, charId:'tuula', score:75, sets, version:1})
-assert.equal(saved.best.score, 75)
-assert.ok(saved.rank >= 1)
-assert.deepEqual((await api('scores/me?nick=' + nick)).best, saved.best)
-console.log('Dev score saved:', saved)
-JS
-```
-
-## Operating notes
-
-- Top lists accept `limit=1..50` and may lag up to 15 seconds in CloudFront, plus DynamoDB index propagation. Personal bests use consistent reads. Rank is one plus the count of strictly higher scores; ties share rank. Rank queries paginate the index and are intended for game-scale traffic.
-- A signed session is single-use, valid 60–1,800 seconds after issuance. The server replays the log and checks set completion, score ceiling, weights and energy; outcomes and spectators remain self-reported. Nicknames are public, case-insensitive and not proof of identity. No IPs or workout logs go to DynamoDB. Only the best score persists; spent nonces and rolling-hour timestamps expire by TTL.
-- API Gateway limits each route to 5 requests/s, burst 10. Each nickname can submit 10 valid results in a rolling hour, including non-improvements. A timeout after a write may mean the result was saved; use `/api/scores/me?nick=...` to check. The API endpoint itself is public; these are lightweight game checks, not account authentication.
+- `TABLE_NAME=salipeli-scores`. Conditional writes keep one best per
+  `nick_lower`; only score items have `board=GLOBAL` and enter `board-score`.
+  There is no daily board. Nicknames are public, case-insensitive and unauthenticated.
+- Sessions are single-use and valid for 60–1,800 seconds. A submitted `version`
+  is a string. The server checks the score range and replays the action log
+  including energy costs; random outcomes and spectators remain self-reported.
+  Negative results stay local.
+- Each nickname gets ten valid attempts per rolling hour, including ties.
+  Spent nonces and rate-limit items carry Unix-second `ttl` values. Physical
+  cleanup depends on table TTL configuration; enforcement does not. Separate
+  conditional puts can consume a token before a subsequent write fails.
+- `GET /api/scores/me` returns a consistent personal best or 404. Use it to
+  verify ambiguous write outcomes. Ranks count strictly higher scores across
+  index pages; ties share rank. Index updates are eventually consistent. The
+  top list caps `limit` at 50 and allows 15 seconds of browser caching.
+  CloudFront does not cache API responses. The HTTP API is limited to five
+  requests per second overall (burst ten); fetch on demand, never poll.

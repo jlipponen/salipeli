@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { boardAt, whiteboards } from './whiteboards'
 import './gym.css'
 import type { Character, Action, Result, Lift } from '../shared/types'
 import { maxKg, mulberry32, reach, replay, risk } from '../shared/scoring'
@@ -14,8 +15,8 @@ import { distance, move, route, same, tile, spot, project, unproject, stations, 
 
 type Finish=(r:Result,log:Action[],duration:number)=>void
 let game:Phaser.Game|undefined
-export async function enter(c:Character,complete:Finish){
-  const scene=new Workout(c,complete)
+export async function enter(c:Character,complete:Finish,showBoard:(action:string)=>void){
+  const scene=new Workout(c,complete,showBoard)
   if(!game){
     // The shared 960×540 DOM and canvas parent handles FIT, including ultrawide phones.
     game=new Phaser.Game({type:Phaser.CANVAS,width:1600,height:900,parent:'world',pixelArt:false,roundPixels:false,backgroundColor:'#ede9de',banner:false,scene:[scene],scale:{mode:Phaser.Scale.NONE},audio:{noAudio:true}})
@@ -54,7 +55,7 @@ export class Workout extends Phaser.Scene {
   private isPaused=false
   private finished=false
   private culled={x:NaN,y:NaN,z:NaN}
-  constructor(readonly c:Character,readonly complete:Finish){
+  constructor(readonly c:Character,readonly complete:Finish,private showBoard:(action:string)=>void){
     super('Gym');this.state=replay(c,[],0);this.panel=new Panel(c)
   }
   get paused(){return this.isPaused}
@@ -68,22 +69,24 @@ export class Workout extends Phaser.Scene {
   preload(){loadRoom(this)}
   create(){
     this.art=new Stage(this);headsUp();score(this.state)
+    whiteboards(this)
     const canvas=this.game.canvas
-    this.cam=new Camera(this,canvas,ui)
+    this.cam=new Camera(this,canvas,ui,this.tap)
     this.cam.jump(this.body())
-    canvas.addEventListener('click',this.tap)
     // Any input ends a fidget at once.
     const input=()=>this.fidget.stop(this.elapsed)
     document.addEventListener('pointerdown',input,true);document.addEventListener('keydown',input,true)
-    this.events.once('destroy',()=>{canvas.removeEventListener('click',this.tap);document.removeEventListener('pointerdown',input,true);document.removeEventListener('keydown',input,true)})
+    this.events.once('destroy',()=>{document.removeEventListener('pointerdown',input,true);document.removeEventListener('keydown',input,true)})
     this.resolve()
   }
   stop(){this.finished=true;this.scene.remove()}
   finish(){if(!this.busy&&!this.finished)this.complete(this.state,this.log,this.elapsed)}
   private tap=(e:MouseEvent)=>{
     if(this.paused||this.busy||this.elapsed<this.frozen||this.finished)return
-    if(this.panel.open){this.panel.close();this.place='';return}
+    if(this.panel.open){this.panel.close();this.place=''}
     const hit=this.cam.toWorld(this.cam.logical(e.clientX,e.clientY))
+    const board=boardAt(hit)
+    if(board){this.showBoard(board);return}
     const s=stationAt(hit)
     if(s)this.go(s,s.name)
     else this.go(tile(hit),'')
@@ -135,8 +138,7 @@ export class Workout extends Phaser.Scene {
     if(cmd==='lift'){
       const {kg,reps,exercise:e}=this.panel, viewers=this.crowd.viewers(this.pos,this.elapsed)
       const audience=kg>=maxKg(this.c,e)*b.showLoad?viewers:[]
-      // risk() is 1 for a lift the body cannot bend into; the draw is kept so the seed stream stays the same.
-      const roll=this.rnd(),success=reach(this.c,e)!=='unbendable'&&roll>=risk(this.c,e,kg,reps,this.state.energy,this.state.boost)
+      const success=this.rnd()>=risk(this.c,e,kg,reps,this.state.energy,this.state.boost)
       const lift:Lift={kind:'lift',at:this.elapsed,kg,reps,exercise:e.id,success,viewers:audience.length}
       this.active={lift,audience,rep:0}
       this.panel.close();this.gesture(e.id,0);ui.classList.add('performing')
@@ -247,8 +249,7 @@ export class Workout extends Phaser.Scene {
     markArea(areas.find(a=>inBox(a,centre))?.name??'')
     if(this.panel.open&&this.count!==this.crowd.viewers(this.pos,now).length)this.refresh()
     if(this.comboUntil<now&&$('#combo').textContent)$('#combo').textContent=''
-    // Leave the machine hit area fixed, but keep name tags off passing faces.
-    if(!this.panel.open&&!this.active)placeLabels(this.cam,this.pos,[this.pos,...this.crowd.people.map(v=>v.pos)],name=>!!this.crowd.busy(name),this.target)
+    placeLabels(this.cam,name=>!!this.crowd.busy(name))
     this.art.clear();this.art.floor(this.path,'idle',now)
     this.art.frame(view)
     // Off-screen actors cost nothing: no body frame, no shadow, no sprite.

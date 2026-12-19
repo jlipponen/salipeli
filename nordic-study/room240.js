@@ -6,7 +6,7 @@ import map from '../game/gym-240.json'
 import {makeKit} from './kit.js'
 import {trainingKit} from './training.js'
 import {gearKit} from './gear.js'
-import {paint,oak,bricks,whiteboard} from './surfaces.js'
+import {paint,oak,bricks,whiteboard,meadow} from './surfaces.js'
 import {develop,idPass} from './post.js'
 
 export const OX=760,OY=170,WORLD=[1760,1060],KX=37.46261,KY=17.52461
@@ -57,7 +57,6 @@ for(const [x0,z0,x1,z1] of [hall,back]){
  box(root,cx,-.18,cz,w,.14,d,dark,.02)
  box(root,cx,-.094,cz,w+.02,.18,d+.02,oak2,.028)
 }
-box(root,14,-1.05,8,80,.17,60,'#b4bfbc').castShadow=false
 // White brick on the cut-away faces (south and east of the hall, east of the back room): no timber cladding.
 function cladding(x0,z0,x1,z1){
  const len=Math.hypot(x1-x0,z1-z0),alongX=z0===z1,px=draft?48:110
@@ -78,11 +77,11 @@ function brickWall(p,start,end,y=HW/2,h=HW){
  box(p,(start+end)/2,y,-.143,len,h,.21,'#e9e6de')
  plane(p,(start+end)/2,y,-.035,len,h,brickTex.get(key))
 }
-/** Aluminium-framed whiteboard on a wall; `title` and `lines` are marker writing. */
-function board(p,x,y,len,height,title,lines){
+/** Aluminium-framed whiteboard. The game adds live scores to the blank panels. */
+function board(p,x,y,len,height,greeting=false){
  const px=draft?100:260
  box(p,x,y,-.01,len+.08,height+.08,.05,'#aeb6b8',.012)
- plane(p,x,y,.018,len,height,paint(Math.round(len*px),Math.round(height*px),(c,w,h)=>whiteboard(c,w,h,title,lines)))
+ plane(p,x,y,.018,len,height,paint(Math.round(len*px),Math.round(height*px),(c,w,h)=>whiteboard(c,w,h,greeting)))
  box(p,x,y-height/2-.06,.05,len*.92,.04,.1,'#9aa3a5',.01)
  for(const [dx,col] of [[-.3,'#1d4fa8'],[-.18,'#c0392b'],[-.06,'#1f7a4c']])cyl(p,x+len*.3+dx,y-height/2-.03,.06,.016,.11,col,'x')
 }
@@ -102,7 +101,6 @@ function mirror(p,start,len,bottom,height){
  for(let i=1;i<7;i++)box(p,start+i*len/7,bottom+height/2,.07,.014,height,.012,'#93a5a3')
  box(p,start+len/2,bottom-.03,.07,len+.16,.06,.14,'#b8bfbd',.01)
 }
-const blue='#1d4fa8',red='#c0392b',green='#1f7a4c',black2='#222'
 // Back room: north wall with logo and clock; west wall with a whiteboard (was a window) and wall bars.
 {
  const p=group(0,0,-.5,root)
@@ -119,20 +117,20 @@ const blue='#1d4fa8',red='#c0392b',green='#1f7a4c',black2='#222'
 {
  const p=group(-.5,0,5.5,root,H)
  brickWall(p,0,6);cap(p,6)
- board(p,4,1.6,3.3,1.35,'VENYTTELY',[['Lonkankoukistajat 2 × 45 s',blue],['Rintaranka rullalla 1 min',blue],['Takareidet 3 × 30 s',red],['Muista hengittää!',green,.9]])
+ board(p,4,1.92,3.3,1.35,true)
 }
-// Hall: north wall with the mirror over the dumbbell racks and a whiteboard behind the bikes.
+// Hall: north wall with the mirror over the dumbbell racks.
 {
  const p=group(10.5,0,5.5,root)
  brickWall(p,0,19);cap(p,19)
  mirror(p,.1,13.8,.34,2.02)
- board(p,16.6,1.62,4.4,1.5,'ENNÄTYKSET',[['Raudo  maastaveto 230',black2],['Jonna  tempaus 72,5',black2],['Tiina  penkki 85',black2],['Kalle  "teoriassa" 300',red],['Tuula  kyykky 120',black2],['Pena  shaker 3 l',green]])
 }
-// Hall: west wall behind the platform, one long whiteboard where the glazing was.
+// Hall: scoreboard and Herwannan records, left to right behind the platform.
 {
  const p=group(-.5,0,17.5,root,H)
  brickWall(p,0,12);cap(p,12)
- board(p,6,1.62,10.4,1.5,'PÄIVÄN TREENI',[['A: Takakyykky 5 × 5',blue],['B: Penkki 4 × 8',blue],['C: Maastaveto 3 × 3',blue],['D: Leuanveto max',red],['E: Dipit 3 × 10',red],['Finisher: soutu 500 m',green],['Kaikki ylös!! ->  ↑↑↑',red,.9],['Ei tankoja lattialle >:(',black2,.85],['Magnesium = ok',green,.8]])
+ board(p,3.3,1.62,5,1.5)
+ board(p,8.7,1.62,5,1.5)
 }
 // ---------- Floor ----------
 // The platform danger segment (map type 'paint') is game logic only: nothing is painted on the floor (owner decision).
@@ -141,13 +139,33 @@ const blue='#1d4fa8',red='#c0392b',green='#1f7a4c',black2='#222'
  const m=plane(root,28.85,.006,9,1.1,2.4,tex);m.rotation.x=-H
 }
 // ---------- Equipment ----------
+// Keep the low-contrast spruce groves on the outer margins of the cutaway.
+{
+ const ground=group(0,-.965,0,root)
+ plane(ground,12,0,8,60,60,paint(3072,3072,meadow)).rotation.x=-H
+ function spruce(p,x,z,s){
+  const tree=group(x,0,z,p);tree.scale.setScalar(s)
+  shadow(tree,0,0,2.9,2.9)
+  cyl(tree,0,.31,0,.1,.62,'#887d68')
+  for(const [y,r,color] of [[1.02,.73,'#708f80'],[1.56,.57,'#799989'],[2.04,.41,'#84a18d']])
+   cyl(tree,0,y,0,0,1.29,color,'y',r,10)
+ }
+ for(const [x,z,s,angle] of [[-10,6,.87,.4],[6,22,.62,2],[12,27,1,1],[8,-8,1.05,-1],[16,-6,.74,1],[35,11,.78,0]]){
+  const grove=group(x,0,z,ground,angle);grove.scale.setScalar(s)
+  spruce(grove,0,0,1);spruce(grove,1.2,-.54,.7)
+  for(const [dx,dz,r] of [[-.8,.52,.46],[-1.28,.29,.25],[1.55,.51,.22]]){
+   shadow(grove,dx,dz,r*4,r*3)
+   ball(grove,dx,.07,dz,r,r*.54,r*.76,'#989e92')
+  }
+ }
+}
 /** Placed items: footprint cells, station cells and the group holding the geometry. */
 export const items=[]
 function footprint(o){return {i0:o.x,j0:o.y,w:Math.max(1,o.width),h:Math.max(1,o.height)}}
 function item(name,fp,build,opts={}){
  const G=group(0,0,0,root);G.name=name
  build(G)
- const stations=objects.filter(o=>(o.type==='station'||o.type==='use')&&o.x>=fp.i0&&o.x<fp.i0+fp.w&&o.y>=fp.j0&&o.y<fp.j0+fp.h).map(o=>({name:o.name,i:o.x,j:o.y,front:o.props.front}))
+ const stations=opts.kind==='glass'?[]:objects.filter(o=>(o.type==='station'||o.type==='use')&&o.x>=fp.i0&&o.x<fp.i0+fp.w&&o.y>=fp.j0&&o.y<fp.j0+fp.h).map(o=>({name:o.name,i:o.x,j:o.y,front:o.props.front}))
  items.push({name,G,fp,stations,kind:opts.kind,model:opts.model??opts.kind,flat:!!opts.flat})
  return G
 }
@@ -199,7 +217,7 @@ for(const o of objects.filter(o=>(o.type==='equipment'||o.type==='scenery')&&o.p
    else {t.into(G);t.benchPress(use.x,Math.min(cz+.1,16.6),pi,incline?leather:sage,incline?.42:.041)}
   },
   box:G=>g.crate(at(G,cx,cz+.25),o.width-.3),
-  bike:G=>g.bike(at(G,use.x,cz+.1)),
+  bike:G=>g.bike(at(G,use.x,cz+.1,pi)),
   // Cardio turned 180° (owner, 19 Dec): users face west, into the hall.
   elliptical:G=>g.elliptical(at(G,cx,cz,H)),
   treadmill:G=>g.treadmill(at(G,cx-.1,cz,H),3.4),
@@ -216,10 +234,10 @@ for(const o of objects.filter(o=>(o.type==='equipment'||o.type==='scenery')&&o.p
  if(!build)throw Error('No builder for '+kind)
  item(name,fp,build,{kind,model,flat:kind==='platform'})
 }
-// Entrance door frame. The glass partition and the plants were removed (owner, 19 Dec).
-for(const w of objects.filter(o=>o.type==='wall'&&o.name==='glass')){
- const [a,b]=w.polyline,x0=a.x/32-.5,x1=b.x/32-.5,len=x1-x0,n=Math.round(len/1.25)
- item(`glass-${a.x/32}`,{i0:a.x/32,j0:5.5,w:len,h:1},G=>g.glass(at(G,x0,5.5),len,Array.from({length:n+1},(_,i)=>i*len/n)),{kind:'glass'})
+// Stretch-room glass leaves the aisle at columns 2–5 open.
+for(const [i0,len] of [[0,2],[6,5]]){
+ const n=Math.round(len/1.25)
+ item(`glass-${i0}`,{i0,j0:5.5,w:len,h:1},G=>g.glass(at(G,i0-.5,5.5),len,Array.from({length:n+1},(_,i)=>i*len/n)),{kind:'glass'})
 }
 {
  // Entrance: the front wall is cut away, so the door is an aluminium threshold in the cladding and a mat.

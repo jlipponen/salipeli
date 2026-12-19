@@ -48,7 +48,7 @@ export function menu(c:Character){
   ui.innerHTML=`${boardBtn}${tools()}<div class="logo"></div><h1 class="choose">${fi.choose}</h1>
     <div class="roster">${characters.map(({id})=>`<button class="fighter ${id}" data-do="select" data-id="${id}" aria-label="${fi.names[id]}"><span class="rays"></span><span class="name">${fi.names[id]}</span><b>✓</b></button>`).join('')}</div>
     <div id="profile" aria-live="polite"></div>
-    <form id="login" autocomplete="off"><label>${icon('user')}<input aria-label="${fi.nick}" maxlength="12" placeholder="${fi.nick}" autocapitalize="words" spellcheck="false" enterkeyhint="go"></label><button class="primary" type="submit">${fi.start} ${icon('play')}</button><small>${fi.privacy}</small></form>`
+    <form id="login" autocomplete="off"><label>${icon('user')}<input aria-label="${fi.nick}" maxlength="12" placeholder="${fi.optionalNick}" autocapitalize="words" spellcheck="false" enterkeyhint="go"></label><button class="primary" type="submit">${fi.start} ${icon('play')}</button><small>${fi.privacy}</small></form>`
   $('.logo').append(title)
   for(const {id} of characters)$('.fighter.'+id).append(face(id))
   $<HTMLInputElement>('#login input').value=storage.read('salipeli.nick')

@@ -14,7 +14,7 @@ export function maxKg(c: Character, e: Exercise): number {
 
 /**
  * How flexibility meets an exercise: 'open' (L ≥ mobility), 'stiff' (short, extra risk),
- * 'unbendable' (short, the set always fails) or 'locked' (short, not selectable).
+ * 'unbendable' (severe mobility penalty) or 'locked' (short, not selectable).
  */
 export type Reach = 'open' | 'stiff' | 'unbendable' | 'locked'
 export function reach(c: Character, e: Exercise): Reach {
@@ -23,24 +23,20 @@ export function reach(c: Character, e: Exercise): Reach {
 }
 
 export function risk(c: Character, e: Exercise, kg: number, reps: number, energy: number, boost: number): number {
-  // Certain failure: no boost, skill or light load bends a stiff body into a snatch.
-  if (reach(c, e) === 'unbendable') return 1
   const load = kg / maxKg(c, e)
   const chance = b.skillRisk * (b.maxSkill - c.T) / (b.maxSkill - 1)
+    + Math.min(0, load - b.safeLoad) * b.warmupRisk
     + Math.max(0, load - b.safeLoad) * b.overloadRisk
     + Math.max(0, b.fatigueAt - energy / b.maxEnergy) * b.fatigueRisk
     + (c.L === e.mobility ? b.mobilityRisk : 0)
     + Math.max(0, e.mobility - c.L) * b.stiffRisk
-    + Math.max(0, reps - b.safeReps) * b.repRisk
+    + (reps - b.safeReps) * b.repRisk
     - b.boostRiskReduction * boost
-  return lightness(c, e, kg) * Math.min(b.riskCeiling, Math.max(b.riskFloor, chance))
-}
-
-/** 0 at the lightest selectable load (one plate step), rising linearly to 1 at `riskRampLoad` of Wmax:
- * an empty-bar warm-up never fails, a working set carries the full risk. */
-export function lightness(c: Character, e: Exercise, kg: number): number {
-  const lightest = b.kgStep, full = Math.max(lightest + b.kgStep, b.riskRampLoad * maxKg(c, e))
-  return Math.min(1, Math.max(0, (kg - lightest) / (full - lightest)))
+  // Sloping bounds keep both controls meaningful even for boosted or exhausted athletes.
+  const effort = load * b.warmupRisk + (reps - 1) * b.repRisk
+  const peak = b.maxLoad * b.warmupRisk + (b.maxReps - 1) * b.repRisk
+  const floor = reach(c, e) === 'unbendable' ? b.stiffFloor : b.riskFloor
+  return Math.min(b.riskCeiling - (peak - effort) / 2, Math.max(floor + effort / 2, chance))
 }
 
 /** Energy lost just by being in the gym, for `ms` of active time. */
@@ -64,7 +60,6 @@ function checkedExercise(c: Character, lift: Lift): Exercise {
   if (!Number.isInteger(lift.reps) || lift.reps < 1 || lift.reps > b.maxReps) throw new Error('Invalid repetitions')
   if (!Number.isInteger(lift.viewers) || lift.viewers < 0 || lift.viewers > b.maxViewers) throw new Error('Invalid audience')
   if (typeof lift.success !== 'boolean') throw new Error('Invalid outcome')
-  if (lift.success && reach(c, e) === 'unbendable') throw new Error('Impossible outcome')
   return e
 }
 
@@ -159,8 +154,7 @@ function upperBound(): number {
   let bestRate = 0, lastSet = 0
   for (const c of characters) {
     for (const e of exercises) {
-      // Stiff lifts can succeed (at a higher risk); unbendable ones only ever fail.
-      if (reach(c, e) === 'locked' || reach(c, e) === 'unbendable') continue
+      if (reach(c, e) === 'locked') continue
       const perRep = dream * e.k * b.maxLoad * maxKg(c, e) / e.base * b.pointsPerRep
       const applause = e.s * b.showPoints * b.maxViewers
       const cost = e.c * (1 - b.boostDiscount)

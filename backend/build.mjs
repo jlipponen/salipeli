@@ -1,16 +1,17 @@
 import { build } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 
-// Bundle from the repository's lockfile; SAM only uploads the three output folders.
+// Each archive contains just index.mjs; Lambda supplies the AWS SDK v3.
 await build({
   absWorkingDir: fileURLToPath(new URL('.', import.meta.url)),
-  entryPoints: ['startSession.ts', 'getScores.ts', 'postScore.ts'],
+  entryPoints: ['src/session.ts', 'src/get-scores.ts', 'src/post-score.ts'],
   outdir: 'dist',
   entryNames: '[name]/index',
-  outExtension: { '.js': '.cjs' },
+  outExtension: { '.js': '.mjs' },
+  external: ['@aws-sdk/*'],
   platform: 'node',
   target: 'node22',
-  format: 'cjs',
+  format: 'esm',
   bundle: true,
   minify: true,
   logLevel: 'info'

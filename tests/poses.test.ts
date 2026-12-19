@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { poseRig, knee, idlePoses, isIdlePose, shoulderAt, standRise, drinkAngle } from '../game/art/sprites/pose'
 import { exercises } from '../shared/scoring'
+import { stance } from '../game/room'
 
 // Check the midpoint at the loop boundary too: a snapped elbow there is visible every rep.
 describe('athlete motion',()=>{
@@ -23,6 +24,46 @@ describe('athlete motion',()=>{
 describe('machine contact',()=>{
   const px=([x,y]:[number,number])=>[x*2.1,y*2.85]
   const length=(a:[number,number],b:[number,number])=>Math.hypot(px(a)[0]-px(b)[0],px(a)[1]-px(b)[1])
+  it('keeps the bar parallel to its rack and presses from chest to lockout without moving the body',()=>{
+    for(const station of ['bench-1','bench-2','bench-incline']){
+      const s=stance('bench',station)!
+      const at=(f:number)=>poseRig('jonna',s.move??'bench',f,0,0)
+      const rest=at(0)
+      const clearance=(f:number)=>{
+        const r=at(f),[a,b]=r.arms.map(chain=>px(chain[1]))
+        expect([r.hip,r.chest,r.face,r.legs]).toEqual([rest.hip,rest.chest,rest.face,rest.legs])
+        expect((b[1]-a[1])/(b[0]-a[0])*(s.left?-1:1)).toBeCloseTo(.468,2)
+        expect(Math.abs((a[0]+b[0])/2-px(r.chest)[0])).toBeLessThan(4)
+        return px(r.chest)[1]-(a[1]+b[1])/2
+      }
+      expect(clearance(0)).toBeLessThan(14)
+      expect(clearance(2)).toBeGreaterThan(26)
+      for(let f=0;f<4;f+=.5)expect(clearance(f)).toBeLessThanOrEqual(30)
+    }
+  })
+  it('plants the rider on the rotated saddle and keeps both pedals opposite through half frames',()=>{
+    const s=stance('cycle','bike-1')!
+    const rider=(f:number)=>poseRig('tiina','cycle',f,0,1)
+    const start=rider(0)
+    const worldX=(x:number)=>s.dx+(s.left?-1:1)*2.1*x
+    expect(worldX(start.hip[0])).toBeCloseTo(-7,0)
+    for(let f=0;f<4;f+=.5){
+      const r=rider(f)
+      expect(r.arms).toEqual(start.arms)
+      expect(r.hip).toEqual(start.hip)
+      for(const [,h] of r.arms)expect(worldX(h[0])).toBeLessThan(-18)
+      const [a,b]=r.legs.map(c=>c[1])
+      const [opposite]=rider((f+2)%4).legs
+      for(const i of [0,1])expect(b[i]-opposite[1][i]).toBeCloseTo(start.legs[1][1][i]-rider(2).legs[0][1][i])
+      expect(length(a,opposite[1])).toBeGreaterThan(10)
+    }
+  })
+  it('holds the bars through dips and hanging reps and straps feet to the rower',()=>{
+    for(const pose of ['dip','pullup','legraise','erg']){
+      const fixed=(f:number)=>poseRig('make',pose,f,0,2)[pose==='erg'?'legs':'arms'].map(chain=>chain[1])
+      for(let f=.5;f<4;f+=.5)fixed(f).forEach((p,i)=>expect(length(p,fixed(0)[i])).toBeLessThan(.01))
+    }
+  })
   it('folds a seated knee upwards with equal thigh and shin',()=>{
     const hip:[number,number]=[-3,28],foot:[number,number]=[4,24],k=knee(hip,foot)
     expect(length(hip,k)).toBeCloseTo(19.5,1);expect(length(k,foot)).toBeCloseTo(19.5,1)
@@ -37,8 +78,11 @@ describe('machine contact',()=>{
     }
   })
   it('anchors cable ends on the baked pulleys, not in mid-air',()=>{
-    expect(poseRig('jonna','crunch',0,0,0).cable).toEqual([8.6,0])
-    expect(poseRig('jonna','row',0,0,0).cable).toEqual([20.3,29])
+    for(const pose of ['row','twist','crunch'])for(const [station,x,y] of [['cable-high',-4,-108],['cable-low',43,-32],['cable-cross',79,-25]] as const){
+      const s=stance(pose,station)!
+      expect(s.dx+s.cable![0]*(s.left?-1:1)).toBe(x)
+      expect(s.dy+s.cable![1]).toBe(y)
+    }
   })
 })
 
