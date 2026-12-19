@@ -56,8 +56,8 @@ try {
     if(errors.length)throw errors[0]
     console.log(`World captures for ${tag} in ${dir}`)
   }else{
-  await page.locator('.fighter.tiina').tap()
-  await capture(mode||'21-tiina')
+  await page.locator('.fighter.kalle').tap()
+  await capture(mode||'21-kalle')
   await page.locator('.fighter.make').tap()
   if(!mode){
     await page.locator('.fighter.tuula').tap()
@@ -93,7 +93,7 @@ try {
     await doTap('close')
     await doTap('again')
     await page.setViewportSize({width:812,height:375})
-    await page.locator('.fighter.tiina').tap()
+    await page.locator('.fighter.kalle').tap()
     await capture('26-mobile-roster')
     await page.locator('button[type=submit]').tap()
     await page.locator('[data-value=bench-incline]:not(.off)').waitFor()

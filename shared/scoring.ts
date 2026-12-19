@@ -92,11 +92,12 @@ export function replay(c: Character, actions: Action[], now: number): Result {
   if (!Array.isArray(actions) || actions.length > b.maxActions) throw new Error('Invalid log')
 
   let energy = b.maxEnergy
-  let points = 0, show = 0, fines = 0
+  let points = 0, applause = 0, embarrassment = 0, fines = 0
   const coverage = { legs: 0, push: 0, pull: 0, core: 0 }
   const volume = { legs: 0, push: 0, pull: 0, core: 0 }
   let totalVolume = 0
-  let nextAt = 0, lastCross = -Infinity, lastRoar = -Infinity
+  let nextAt = 0, lastCross = -Infinity, lastRoar = -Infinity, lastLiftEnd = -Infinity
+  const watched: { at: number; viewers: number }[] = []
   let boost = 0, expires = 0
   let mayDropPlate = false
   let clock = 0, roars = 0, exhausted = false
@@ -112,8 +113,16 @@ export function replay(c: Character, actions: Action[], now: number): Result {
       case 'lift': {
         const e = checkedExercise(c, a)
         const active = a.at < expires ? boost : 0
+        if (a.at < lastLiftEnd + b.minGapMs) throw new Error('Sets too close together')
         // A set with no chance at all cannot have succeeded.
         if (a.success && risk(c, e, a.kg, a.reps, energy, active) >= 1) throw new Error('Impossible set')
+        lastLiftEnd = a.at + a.reps * b.repMs
+        // Each gym-goer watches again only after a cooldown, so the crowd bounds the audience in any window.
+        if (a.viewers > 0) {
+          while (watched.length && watched[0].at <= a.at - b.viewerWindowMs) watched.shift()
+          watched.push({ at: a.at, viewers: a.viewers })
+          if (watched.reduce((sum, w) => sum + w.viewers, 0) > b.viewerPool) throw new Error('Too many viewers')
+        }
         nextAt += a.reps * b.repMs
         const load = a.kg / maxKg(c, e)
         const cost = e.c * a.reps * (b.energyBase + counted(c, e, a.kg) / maxKg(c, e))
@@ -124,7 +133,8 @@ export function replay(c: Character, actions: Action[], now: number): Result {
         const basePoints = e.k * (counted(c, e, a.kg) / e.base) * a.reps * b.pointsPerRep
         points += basePoints * (a.success ? 1 : b.failedPoints)
         if (e.s > 0 && load >= b.showLoad) {
-          show += a.viewers * (a.success ? b.showPoints * e.s : -b.embarrassment)
+          if (a.success) applause += a.viewers * b.showPoints * e.s
+          else embarrassment += a.viewers * b.embarrassment
         }
         if (a.success) {
           // Coverage counts sets; dominance compares actual successful kg × reps.
@@ -170,6 +180,8 @@ export function replay(c: Character, actions: Action[], now: number): Result {
   if (energy > 0) energy = Math.max(0, energy - drain(Math.max(0, now - clock)))
   if (energy < tolerance) energy = 0
   if (now >= expires || energy === 0) boost = expires = 0
+  // Applause is capped: it is cheap per energy, so it must not outweigh actual training.
+  const show = Math.min(b.showCap, applause) - embarrassment
   const covered = groups.filter(g => coverage[g] >= 1).length
   const unbalanced = groups.some(g => volume[g] > totalVolume * b.dominanceShare)
   const multiplier = 1 + b.coverageBonus * covered - (unbalanced ? b.imbalancePenalty : 0)
@@ -181,23 +193,20 @@ export function replay(c: Character, actions: Action[], now: number): Result {
   return { score, energy, points, show, fines, multiplier, coverage, unbalanced, boost, expires, exhausted, lost, roars }
 }
 
-// Upper bound, not a target: assume a full free boost and dream multiplier on
-// every set. Points per energy peak at max load; applause per energy peaks at
-// the lightest show-off single. Allow one extra whole set to cross exhaustion.
+// Upper bound, not a target: assume a full free boost and dream multiplier on every set. Points per energy
+// peak at max load. Applause is capped per run. Allow one extra whole set to cross exhaustion.
 function upperBound(): number {
   const dream = 1 + groups.length * b.coverageBonus
   let bestRate = 0, lastSet = 0
   for (const c of characters) {
     for (const e of exercises) {
       const perRep = dream * e.k * b.maxLoad * maxKg(c, e) / e.base * b.pointsPerRep
-      const applause = e.s * b.showPoints * b.maxViewers
       const cost = e.c * (1 - b.boostDiscount)
-      const rate = perRep / (cost * (b.energyBase + b.maxLoad)) + applause / (cost * (b.energyBase + b.showLoad))
-      bestRate = Math.max(bestRate, rate)
-      lastSet = Math.max(lastSet, b.maxReps * perRep + applause)
+      bestRate = Math.max(bestRate, perRep / (cost * (b.energyBase + b.maxLoad)))
+      lastSet = Math.max(lastSet, b.maxReps * perRep)
     }
   }
-  return Math.ceil(b.maxEnergy * bestRate + lastSet)
+  return Math.ceil(b.maxEnergy * bestRate + lastSet + b.showCap)
 }
 
 export const scoreLimit = upperBound()

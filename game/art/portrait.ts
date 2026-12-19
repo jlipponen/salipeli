@@ -4,8 +4,7 @@ import { drawAthlete } from './athlete'
 // Frame each portrait in the same logical coordinates as the on-floor figure.
 // Render the paths straight into the crop so the cards don't magnify sprite pixels.
 const crops: Record<Id,[number,number,number]> = {
-  make: [-1,19.5,32], jonna: [-1,17,29], tuula: [1,14,32],
-  tiina: [1,14,32], kalle: [2,16,29],
+  jonna: [-1,17,29], make: [-1,19.5,32], tuula: [1,14,32], kalle: [2,16,29],
 }
 export function portrait(id: Id): HTMLCanvasElement {
   const canvas=document.createElement('canvas')

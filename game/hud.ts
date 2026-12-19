@@ -3,7 +3,7 @@ import { exercises, maxKg, reach, risk } from '../shared/scoring'
 import b from '../shared/balance.json'
 import { $, ctl, icon, number, screenBtn, sound, ui } from './view'
 import fi from './fi.json'
-import { project, stations, areas, kindOf } from './floor'
+import { project, stations, areas, kindOf, doorMiddle } from './floor'
 import type { Camera } from './camera'
 
 const stationName=(kind:string)=>fi.stations[kind as keyof typeof fi.stations]??kind
@@ -14,12 +14,12 @@ export function headsUp(){
   ui.innerHTML=`<div class="vignette"></div><div class="scoreboard"></div><div class="coverage"></div>
     <nav>${sound()}${screenBtn()}${ctl('pause','menu',fi.pause)}</nav>
     <div class="areas">${areas.map(a=>`<button data-do="area" data-value="${a.name}"><span>${fi.areas[a.name as keyof typeof fi.areas]??a.name}</span></button>`).join('')}</div>
-    <div class="labels">${stations.map(s=>`<button class="off" data-do="station" data-value="${s.name}" data-kind="${s.kind}"><span>${stationName(s.kind)}</span></button>`).join('')}</div>
+    <div class="labels">${stations.map(s=>`<button class="off" data-do="station" data-value="${s.name}" data-kind="${s.kind}"><span>${stationName(s.kind)}</span></button>`).join('')}<button class="off" data-do="station" data-value="door"><span>${fi.door.title}</span></button></div>
     <div id="cue">${fi.walk}</div><div id="combo"></div><div id="panel"></div>
     <button id="roar" data-do="roar">${icon('bolt')}${fi.roar}<span class="left"></span></button>`
 }
 // Lay out the entire map once. Passing athletes and camera movement never reorder tags.
-const anchors=stations.map(s=>({...project(s),name:s.name}))
+const anchors=[...stations.map(s=>({...project(s),name:s.name})),{...doorMiddle,name:'door'}]
 for(const [i,p] of anchors.entries()){
   p.y+=16
   while(anchors.slice(0,i).some(q=>Math.abs(q.x-p.x)<98&&Math.abs(q.y-p.y)<23))p.y+=23
@@ -30,7 +30,7 @@ export function placeLabels(cam:Camera,busy:(name:string)=>boolean){
   for(const [i,anchor] of anchors.entries()){
     const tag=tags[i], name=anchor.name
     const p=cam.toScreen(anchor)
-    const on=cam.inView(project(stations[i]))
+    const on=cam.inView(i<stations.length?project(stations[i]):anchor)
     if(tag.classList.contains('off')===on)tag.classList.toggle('off',!on)
     if(!on)continue
     const reserved=busy(name)
@@ -112,6 +112,7 @@ export class Panel {
   refresh(r:Result,viewers:number){
     if(!this.open)return
     const e=this.exercise
+    ui.style.setProperty('--panel-h',`${$<HTMLElement>('.panel').offsetHeight}px`)
     $('#kg').textContent=cardio.has(e.station)?number(this.kg/b.kgStep):load(e,this.kg);$('.step.kg small').textContent=cardio.has(e.station)?fi.level:fi.weight;$('#reps').textContent=String(this.reps)
     for(const el of ui.querySelectorAll<HTMLButtonElement>('[data-do=exercise]'))el.setAttribute('aria-pressed',String(el.dataset.value===e.id))
     for(const el of ui.querySelectorAll<HTMLButtonElement>('.controls button')){

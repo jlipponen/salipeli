@@ -291,7 +291,7 @@ export function simulate(c: Character, strat: Strategy, seed: number, think: Thi
       const p = plan!, e = p.exercise!
       const audienceNow = crowd.viewers(pos, now)
       if (strat.viewerWait && !audienceNow.length && now < viewerDeadline) continue
-      if (p.roar && !(replay(c, log, now).boost)) {
+      if (p.roar && state.roars < b.maxRoars && !(replay(c, log, now).boost)) {
         apply({ kind: 'roar', at: now }); r.roars++; lastRoar = now; note(now, 'roar')
         p.roar = false; if (collapsed) continue
       }

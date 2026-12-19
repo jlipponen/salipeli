@@ -56,6 +56,15 @@ export const strip=rect(objects.find(o=>o.type==='paint')!)
 export const mirror=rect(objects.find(o=>o.type==='mirror')!)
 export const walls=objects.filter(o=>o.type==='wall').map(o=>o.line!)
 export const door=objects.find(o=>o.type==='door')!.line!
+/** The door has no art of its own: it is the stretch of east wall at its foot line, plus a name tag. */
+const doorFoot=door.map(p=>project({x:p.x-.5,y:p.y-.5}))
+export const doorMiddle={x:(doorFoot[0].x+doorFoot[1].x)/2,y:(doorFoot[0].y+doorFoot[1].y)/2}
+export function doorAt(w:Point){
+  const [a,b]=doorFoot, t=(w.x-a.x)/(b.x-a.x)
+  if(t<0||t>1)return false
+  const up=a.y+t*(b.y-a.y)-w.y
+  return up>=-30&&up<=40
+}
 export const room=objects.find(o=>o.type==='room')!.line!
 export const areas=objects.filter(o=>o.type==='area').map(o=>({name:o.name,...rect(o)}))
 export function areaCentre(name:string){

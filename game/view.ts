@@ -76,6 +76,10 @@ export function roastCard(line:string){
   overlay(fi.roast.title,`<div class="bubble"><b>${fi.roast.coach}</b><p>“${text(line)}”</p></div><div class="pauseActions"><button data-do="close" class="primary">${fi.roast.back}</button><button data-do="quit">${fi.roast.stay}</button></div>`,'pause roast')
   modal.querySelector<HTMLButtonElement>('.primary')?.focus({preventScroll:true})
 }
+export function leaveCard(){
+  overlay(fi.door.title,`<div class="bubble"><b>${fi.door.sign}</b><p>${fi.door.text}</p></div><div class="pauseActions"><button data-do="close" class="primary">${fi.door.stay}</button><button data-do="quit">${fi.door.leave}</button></div>`,'pause roast')
+  modal.querySelector<HTMLButtonElement>('.primary')?.focus({preventScroll:true})
+}
 export function help(){
   overlay(fi.help,`<div class="scroll">${fi.tips.map(([title,body])=>`<h3>${title}</h3><p>${body}</p>`).join('')}</div>`)
 }

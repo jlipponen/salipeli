@@ -55,11 +55,10 @@ Esimerkkihahmot (nimet ja ulkonäkö viimeistellään visuaalivaiheessa):
 
 | Hahmo | L | V | T | Pelityyli |
 | --- | --- | --- | --- | --- |
-| Tasapaino-Tuula | 5 | 5 | 5 | Helppo aloittaa, ei lukittuja liikkeitä. |
+| Tasapaino-Tuuli | 5 | 5 | 5 | Helppo aloittaa, ei lukittuja liikkeitä. |
 | Möykky-Make | 2 | 9 | 4 | Isot painot, mutta tekniset liikkeet lukossa. |
 | Joustava-Jonna | 8 | 2 | 5 | Kaikki liikkeet auki, painot pieniä. |
-| Taituri-Tiina | 4 | 4 | 7 | Harvoin epäonnistuu, painot kohtuullisia. |
-| Kaikkitietävä-Kalle | 6 | 3 | 6 | Tekninen show-off-pelaaja. |
+| Kaikkitietävä-Timo | 6 | 3 | 6 | Tekninen show-off-pelaaja. |
 
 ---
 

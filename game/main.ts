@@ -2,7 +2,7 @@ import './style.css'
 import fi from './fi.json'
 import { characters, type Character, type Action, type Result } from '../shared/types'
 import { validNick } from '../shared/nick'
-import { $, ui, modal, menu, choose, toast, board, overlay, help, background, result, shareCard, share, sound, number, roastCard, isFullscreen, screenBtn, canFullscreen, fullscreenHelp, standalone } from './view'
+import { $, ui, modal, menu, choose, toast, board, overlay, help, background, result, shareCard, share, sound, number, roastCard, leaveCard, isFullscreen, screenBtn, canFullscreen, fullscreenHelp, standalone } from './view'
 import { storage, begin, record } from './board'
 import { fx, music, toggle, unlock } from './audio'
 import { enter, type Workout } from './gym'
@@ -30,7 +30,10 @@ function resize(){
   document.documentElement.style.setProperty('--world-width',`${width/scale}px`)
   document.documentElement.style.setProperty('--world-height',`${height/scale}px`)
   document.documentElement.style.setProperty('--safe-shift',`${(top-bottom)/2}px`)
-  document.documentElement.style.setProperty('--touch',Math.max(50,Math.ceil(44/scale))+'px')
+  const touch=Math.max(50,Math.ceil(44/scale))
+  document.documentElement.style.setProperty('--touch',touch+'px')
+  // Bigger touch targets crowd the set panel: the roar button then moves above it instead of beside the controls.
+  document.documentElement.classList.toggle('tight',touch>50)
   if(portraitMode.matches&&gym)pause()
 }
 async function wake(){
@@ -59,6 +62,12 @@ function roast(){
   const line=!lifts.length?r.none:id==='bench'?r.bench:id==='squat'?r.squat:id==='curl'?r.curl:['snatch','jerk','deadlift'].includes(id)?r.platform:r.generic
   fx('roast');roastCard(line)
 }
+/** The door: the roast for a visit too short to count, a plain confirmation otherwise. */
+function leave(){
+  if(!gym)return
+  if(gym.lifts.length>1){fx('select');leaveCard()}
+  else roast()
+}
 function complete(r:Result,sets:Action[],duration:number){
   if(!gym)return
   const run=gym;gym=undefined;run.stop();music(true);fx('finish');void lock?.release();lock=undefined
@@ -66,7 +75,7 @@ function complete(r:Result,sets:Action[],duration:number){
   const title=result(chosen,nick,r,sets.filter(a=>a.kind==='lift').length===1&&!r.exhausted), target=$('.ranking')
   card=shareCard(chosen.id,nick,title,r.score)
   if(!sets.some(a=>a.kind==='lift')){target.textContent=fi.noSets;return}
-  void record({nick,charId:chosen.id,score:r.score,sets,token,version:1},duration).then(({best,rank,label,note})=>{
+  void record({nick,charId:chosen.id,score:r.score,sets,token,version:2},duration).then(({best,rank,label,note})=>{
     target.innerHTML=`${label}　${fi.rank} <b>${rank}.</b>　${fi.record} <b>${number(best.score)}</b><br><small>${note}</small>`
   }).catch(()=>{target.textContent=fi.network})
 }
@@ -85,6 +94,7 @@ async function start(){
       if(!gym)return
       gym.paused=true;music(false)
       if(action==='records')records()
+      else if(action==='door')leave()
       else void board(nick)
     })
     modal.replaceChildren();void wake()

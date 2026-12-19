@@ -139,7 +139,7 @@ describe('workout score', () => {
     expect(twist.points).toBeCloseTo(35)
     expect(twist.score).toBe(39) // 35 × 1.1 = 38.5
     const small = lift({ kg: 2.5, reps: 1 })
-    const result = run([small, { ...small, at: 500 }])
+    const result = run([small, { ...small, at: 500 + b.minGapMs }])
     expect(result.points).toBe(0.5)
     expect(result.score).toBe(1)
   })
@@ -147,16 +147,16 @@ describe('workout score', () => {
   it('credits half sets, requires a full set per group, and does not penalise a 50/50 split', () => {
     const dead = lift({ exercise: 'deadlift', kg: 60, reps: 1 })
     expect(run([dead])).toMatchObject({ coverage: { pull: 0.5, core: 0.5 }, unbalanced: false, multiplier: 1 })
-    const pair = [dead, { ...dead, at: 500 }]
+    const pair = [dead, { ...dead, at: 500 + b.minGapMs }]
     expect(run(pair)).toMatchObject({ multiplier: 1.5, score: 17 })
-    const result = run([...pair, lift({ at: 1000, kg: 60, reps: 1 }), lift({ at: 1500, exercise: 'bench', kg: 60, reps: 1 })])
+    const result = run([...pair, lift({ at: 3000, kg: 60, reps: 1 }), lift({ at: 4500, exercise: 'bench', kg: 60, reps: 1 })])
     expect(result).toMatchObject({ multiplier: 2, points: 24.5, score: 49, unbalanced: false })
   })
 
   it('uses successful kg × reps, not set counts, for imbalance', () => {
-    const actions: Action[] = [lift({ kg: 50, reps: 4 }), lift({ at: 2000, exercise: 'bench', kg: 50, reps: 1 }),
-      lift({ at: 2500, exercise: 'row', kg: 50, reps: 1 }), lift({ at: 3000, exercise: 'twist', kg: 25, reps: 2 }),
-      lift({ at: 4000, exercise: 'bench', kg: 100, reps: 2, success: false })]
+    const actions: Action[] = [lift({ kg: 50, reps: 4 }), lift({ at: 3000, exercise: 'bench', kg: 50, reps: 1 }),
+      lift({ at: 4500, exercise: 'row', kg: 50, reps: 1 }), lift({ at: 6000, exercise: 'twist', kg: 25, reps: 2 }),
+      lift({ at: 8000, exercise: 'bench', kg: 100, reps: 2, success: false })]
     expect(run(actions)).toMatchObject({ unbalanced: true, multiplier: 1.85 })
   })
 
@@ -178,7 +178,7 @@ describe('active time, boosts and recovery', () => {
     const actions = [roar(0), lift({ at: 59999.5, success: false })]
     expect(run(actions)).toMatchObject({ boost: 0, expires: 0 })
     expect(run(actions).energy).toBeCloseTo(b.maxEnergy - 5 - 8.64 * 1.2 * 0.85 - drain(59999.5))
-    expect(run([...actions, lift({ at: 64000 })]).energy).toBeCloseTo(b.maxEnergy - 5 - 8.64 * 1.2 * 0.85 - 8.64 - drain(64000))
+    expect(run([...actions, lift({ at: 65000 })]).energy).toBeCloseTo(b.maxEnergy - 5 - 8.64 * 1.2 * 0.85 - 8.64 - drain(65000))
     expect(run([roar(0), lift({ at: 60000 })]).energy).toBeCloseTo(b.maxEnergy - 5 - 8.64 - drain(60000))
   })
 
@@ -193,9 +193,9 @@ describe('active time, boosts and recovery', () => {
   it('has no energy top-up and allows only the last action to exhaust the player', () => {
     expect(() => run([lift(), { kind: 'shake', at: 4000 } as unknown as Action])).toThrow('Unknown action')
     const heavy = 0.8 * 15 * (b.energyBase + 1.25) * b.failureCost
-    const spent = Array.from({ length: Math.ceil(b.maxEnergy / heavy) }, (_, i) => lift({ at: i * 7500, kg: 125, reps: 15, success: false }))
+    const spent = Array.from({ length: Math.ceil(b.maxEnergy / heavy) }, (_, i) => lift({ at: i * 8500, kg: 125, reps: 15, success: false }))
     expect(run(spent).energy).toBe(0)
-    const after = spent.length * 7500
+    const after = spent.length * 8500
     for (const a of [roar(after), lift({ at: after })]) {
       expect(() => run([...spent, a])).toThrow()
     }
@@ -206,9 +206,9 @@ describe('active time, boosts and recovery', () => {
   it('costs a quarter of a positive score when the tank runs dry, judged by the log and not the clock', () => {
     // A heavy last set that overdraws the tank.
     // Back-to-back sets, then a last set just long enough to overdraw what is left.
-    const sets = (k: number) => Array.from({ length: k }, (_, i) => lift({ at: i * 7500, kg: 60, reps: 15 }))
+    const sets = (k: number) => Array.from({ length: k }, (_, i) => lift({ at: i * 8500, kg: 60, reps: 15 }))
     const left = (log: Action[]) => { try { return run(log).energy } catch { return -1 } }
-    const last = (k: number, reps: number) => [...sets(k), lift({ at: k * 7500, kg: 125, reps, success: false })]
+    const last = (k: number, reps: number) => [...sets(k), lift({ at: k * 8500, kg: 125, reps, success: false })]
     let k = 0, r = 0
     while (left(sets(k + 1)) > 0) k++
     // If the steady drain would empty the tank before another set starts, overdraw one set earlier.
@@ -309,28 +309,52 @@ describe('replay validation', () => {
 
   it('bounds even repeated three-viewer show-off singles and a final heavy set', () => {
     expect(Number.isSafeInteger(scoreLimit)).toBe(true)
+    // Three full houses fit in one cooldown window; more would be rejected.
+    const step = Math.ceil(b.viewerWindowMs / 3) + 1
     for (const c of characters) {
       for (const e of exercises.filter(e => reach(c, e) === 'open' || reach(c, e) === 'stiff')) {
         const max = maxKg(c, e)
         const kg = Math.ceil(b.showLoad * max / b.kgStep) * b.kgStep
         const single = lift({ exercise: e.id, kg, reps: 1, viewers: b.maxViewers })
-        const singles = (n: number) => Array.from({ length: n }, (_, i): Action => ({ ...single, at: i * b.repMs }))
+        const singles = (n: number) => Array.from({ length: n }, (_, i): Action => ({ ...single, at: i * step }))
         // Energy only falls as singles are added: binary-search the first count that leaves 2 or less
         // (an exhausted log throws), instead of replaying an ever-growing log once per single.
-        const spent = (n: number) => { try { return replay(c, singles(n), n * b.repMs).energy <= 2 } catch { return true } }
+        const spent = (n: number) => { try { return replay(c, singles(n), n * step).energy <= 2 } catch { return true } }
         let lo = 0, hi = 1
         while (!spent(hi)) hi *= 2
         while (lo < hi) { const mid = (lo + hi) >> 1; if (spent(mid)) hi = mid; else lo = mid + 1 }
-        const actions = singles(lo), at = lo * b.repMs
+        const actions = singles(lo), at = lo * step
         // The heaviest finale that can still succeed: the scored load cap, with as many reps as the odds allow.
         const top = Math.floor(b.maxLoad * max / b.kgStep) * b.kgStep, before = replay(c, actions, at)
         let reps = b.maxReps
         while (reps > 1 && risk(c, e, top, reps, before.energy, before.boost) >= 1) reps--
-        actions.push({ ...single, at, kg: top, reps, success: risk(c, e, top, reps, before.energy, before.boost) < 1 })
+        actions.push({ ...single, at, kg: top, reps, viewers: 0, success: risk(c, e, top, reps, before.energy, before.boost) < 1 })
         const result = replay(c, actions, at)
         expect(result.energy).toBe(0)
         expect(result.score).toBeLessThanOrEqual(scoreLimit)
       }
     }
+  })
+
+  it('needs a pause between sets, so a log cannot be compressed', () => {
+    const quick = lift({ kg: 40, reps: 1 })
+    expect(() => run([quick, { ...quick, at: 500 + b.minGapMs - 1 }])).toThrow('Sets too close together')
+    expect(() => run([quick, { ...quick, at: 500 + b.minGapMs }])).not.toThrow()
+    // Other actions do not count as sets.
+    expect(() => run([quick, roar(600)])).not.toThrow()
+  })
+
+  it('limits the audience of any cooldown window to the crowd, and caps applause', () => {
+    const show = (i: number, viewers = 3) => lift({ at: i * 2000, kg: 90, reps: 1, viewers })
+    const many = (n: number) => Array.from({ length: n }, (_, i) => show(i))
+    expect(() => run(many(Math.floor(b.viewerPool / 3)))).not.toThrow()
+    expect(() => run(many(Math.floor(b.viewerPool / 3) + 1))).toThrow('Too many viewers')
+    // The cooldown passes: the same crowd may watch again.
+    expect(() => run([...many(3), lift({ at: b.viewerWindowMs + 1, kg: 90, reps: 1, viewers: 3 })])).not.toThrow()
+    // Applause stops growing at the cap, while embarrassment is never capped.
+    const c = replay(characters.find(x => x.id === 'make')!, Array.from({ length: 30 }, (_, i) =>
+      lift({ at: i * (b.viewerWindowMs + 1), exercise: 'snatch', kg: 80, reps: 1, viewers: 3 })), 700000)
+    expect(c.show).toBe(b.showCap)
+    expect(replay(tuula, [lift({ kg: 90, viewers: 3 }), lift({ at: 20000, kg: 90, viewers: 3, success: false })], 20000).show).toBe(150 - 75)
   })
 })

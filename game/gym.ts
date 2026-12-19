@@ -11,7 +11,7 @@ import { headsUp, Panel, score, moveTitle, placeLabels, markArea, load } from '.
 import { Stage, loadRoom, OVERLAY } from './stage'
 import { Crowd, Fidget, type Visitor } from './crowd'
 import { Camera } from './camera'
-import { distance, move, route, same, tile, spot, project, unproject, stations, walkable, stationAt, inHazard, areas, areaCentre, inBox, type Point } from './floor'
+import { distance, doorAt, move, route, same, tile, spot, project, unproject, stations, walkable, stationAt, inHazard, areas, areaCentre, inBox, type Point } from './floor'
 
 type Finish=(r:Result,log:Action[],duration:number)=>void
 let game:Phaser.Game|undefined
@@ -44,6 +44,7 @@ export class Workout extends Phaser.Scene {
   private left=false
   /** `failAt`: when a failing set gives out (ms into the set); `failed` once it has. */
   private active?:{lift:Lift;audience:Visitor[];rep:number;failAt:number;failed:boolean}
+  private lastEnd=-Infinity
   private collapsed=0
   private frozen=0
   private crossed=-Infinity
@@ -90,7 +91,8 @@ export class Workout extends Phaser.Scene {
     const board=boardAt(hit)
     if(board){this.showBoard(board);return}
     const s=stationAt(hit)
-    if(s)this.go(s,s.name)
+    if(doorAt(hit)&&!s)this.go(spot('start'),'door')
+    else if(s)this.go(s,s.name)
     else this.go(tile(hit),'')
   }
   /** Body centre of the player in world units: what the camera keeps in view. */
@@ -112,6 +114,8 @@ export class Workout extends Phaser.Scene {
   }
   private arrive(){
     this.place=this.target;this.target=''
+    // The door asks whether to leave: the workout ends only if the player confirms.
+    if(this.place==='door'){this.place='';if(!this.busy)this.showBoard('door');return}
     if(this.place){
       this.panel.show(this.place)
       this.refresh()
@@ -120,12 +124,14 @@ export class Workout extends Phaser.Scene {
   private refresh(){
     this.count=this.crowd.viewers(this.pos,this.elapsed).length
     this.panel.refresh(this.state,this.count)
+    const lift=ui.querySelector<HTMLButtonElement>('[data-do=lift]')
+    if(lift)lift.disabled=this.elapsed<this.lastEnd+b.minGapMs
   }
   command(cmd:string,v:string){
     if(this.paused)return
     if(cmd==='area'){this.cam.panTo(areaCentre(v));return}
     if(this.busy||this.elapsed<this.frozen)return
-    if(cmd==='station'){this.go(spot(v),v);return}
+    if(cmd==='station'){if(v==='door')this.go(spot('start'),'door');else this.go(spot(v),v);return}
     if(cmd==='roar'){
       if(this.state.roars>=b.maxRoars)return
       this.apply({kind:'roar',at:this.elapsed});this.lockControls()
@@ -139,10 +145,12 @@ export class Workout extends Phaser.Scene {
     if(!this.panel.open)return
     if(cmd==='dismiss'){this.place='';this.panel.close();return}
     if(cmd==='lift'){
+      if(this.elapsed<this.lastEnd+b.minGapMs)return
       const {kg,reps,exercise:e}=this.panel, viewers=this.crowd.viewers(this.pos,this.elapsed)
       const audience=kg>=maxKg(this.c,e)*b.showLoad?viewers:[]
       const success=this.rnd()>=risk(this.c,e,kg,reps,this.state.energy,this.state.boost)
       const lift:Lift={kind:'lift',at:this.elapsed,kg,reps,exercise:e.id,success,viewers:audience.length}
+      this.lastEnd=lift.at+lift.reps*b.repMs
       // A failing set gives out at a random moment after the first half-rep, not at the end.
       const failAt=success?Infinity:b.repMs*(.5+this.rnd()*(reps-.5))
       this.active={lift,audience,rep:0,failAt,failed:false}

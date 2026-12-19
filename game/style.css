@@ -27,7 +27,7 @@ h1,h2,h3,p{margin:0}h1,h2{font:var(--sport);text-align:center;text-transform:upp
 .choose{position:absolute;top:100px;left:0;right:0;font:700 22px/1 'Barlow',sans-serif;color:var(--ink);text-transform:none;display:flex;justify-content:center;align-items:center;gap:15px}
 .choose:before,.choose:after{content:'';display:block;width:58px;height:2px;background:#1d493955}
 .roster{display:flex;position:absolute;width:842px;top:149px;left:59px;gap:14px;align-items:center;justify-content:center}
-.make{--light:#fbdbb5;--shade:#df8d6a}.jonna{--light:#cfe7d6;--shade:#6bb7ad}.tuula{--light:#fff2bb;--shade:#edb358}.tiina{--light:#f1d3dd;--shade:#ce849b}.kalle{--light:#d6eaf0;--shade:#85a6c1}
+.make{--light:#fbdbb5;--shade:#df8d6a}.jonna{--light:#cfe7d6;--shade:#6bb7ad}.tuula{--light:#fff2bb;--shade:#edb358}.kalle{--light:#d6eaf0;--shade:#85a6c1}
 .fighter{height:181px;flex:1;position:relative;isolation:isolate;display:block;padding:0;background:var(--sand);border:4px solid var(--sand);border-radius:17px;box-shadow:0 6px 14px #18382646;transition:transform .15s ease-out}
 .fighter canvas{position:absolute;width:100%;bottom:32px;left:0;z-index:1}
 .rays,.medal{background:radial-gradient(circle at 33% 35%,var(--light) 0 35%,transparent 35.5%),linear-gradient(135deg,var(--light),var(--shade))}

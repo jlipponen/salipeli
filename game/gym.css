@@ -11,6 +11,7 @@
    tag on every machine a wide invisible box could cover a neighbour's name. */
 #ui .labels button{pointer-events:none}
 .labels span{pointer-events:auto;position:relative;padding:4px 8px 5px;background:#123932ed;color:#fffdf5;box-shadow:0 2px 5px #24211338;border-radius:15px}.labels .reserved span{background:#7f452e}.labels .reserved span:before{content:'◷ ';color:#ffcb93}
+.labels [data-value=door] span{background:var(--ember)}
 .labels button:enabled:hover{transform:translate(-50%,-50%)}.labels button:hover span{color:var(--ink);background:var(--sand)}.choosing #cue,.choosing #combo{display:none}
 .playing :is(.scoreboard,.coverage,#cue,#combo){z-index:1}
 .playing #panel,.playing #roar{z-index:2}
@@ -30,3 +31,4 @@
 .areas button[aria-pressed=true] span{background:var(--pine);color:white}
 .areas button:hover{transform:none}.choosing .areas{display:none}
 .choosing #roar{bottom:10px;min-height:var(--touch);height:var(--touch);padding-bottom:6px}
+.tight .choosing #roar{bottom:calc(var(--panel-h,150px) + 8px)}.tight .controls{margin-right:0}

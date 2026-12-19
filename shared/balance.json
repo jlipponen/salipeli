@@ -1,5 +1,5 @@
 {
-  "maxEnergy": 187.5,
+  "maxEnergy": 168.75,
   "energyBase": 0.5,
   "failureCost": 1.2,
   "drainPerSecond": 0.1,
@@ -28,6 +28,10 @@
   "showLoad": 0.9,
   "showPoints": 50,
   "embarrassment": 25,
+  "showCap": 2000,
+  "viewerWindowMs": 16000,
+  "viewerPool": 11,
+  "minGapMs": 1000,
   "maxViewers": 3,
   "viewerDistance": 5,
   "fine": 100,

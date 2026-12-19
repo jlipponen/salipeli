@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest'
-import {stations,uses,route,move,project,unproject,tile,spot,walkable,passable,hazardTiles,inHazard,lanes,stationAt,key,footprints,walls,OX,OY,WORLD,type Point} from '../game/floor'
+import {doorAt,doorMiddle,stations,uses,route,move,project,unproject,tile,spot,walkable,passable,hazardTiles,inHazard,lanes,stationAt,key,footprints,walls,OX,OY,WORLD,type Point} from '../game/floor'
 import {exercises} from '../shared/scoring'
 
 it('gives every exercise a reachable machine',()=>{
@@ -67,4 +67,12 @@ it('hit-tests stations by their footprint',()=>{
   for(const [dx,dy] of [[0,-134],[0,-64],[-99,-135],[99,-45]]){
     expect(stationAt({x:cross.x+dx,y:cross.y+dy})?.name).toBe('cable-cross')
   }
+})
+
+it('lets a tap on the door wall, and nowhere else far from it, reach the door',()=>{
+  expect(doorAt(doorMiddle)).toBe(true)
+  expect(doorAt({x:doorMiddle.x,y:doorMiddle.y-120})).toBe(false)
+  expect(doorAt({x:doorMiddle.x-400,y:doorMiddle.y})).toBe(false)
+  // Nobody has to stand in the doorway: the door is reached from the spawn tile.
+  expect(walkable(spot('start'))).toBe(true)
 })

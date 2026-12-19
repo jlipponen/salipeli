@@ -252,7 +252,7 @@ if(sections.includes('memory')){
   const {context,page,cdp}=await open()
   await cdp.send('Performance.enable')
   await page.goto(BASE);await until(page,'.roster')
-  const roster=['make','jonna','tuula','tiina','kalle']
+  const roster=['jonna','make','tuula','kalle']
   const listeners=async()=>{
     const r={}
     for(const [k,expr] of Object.entries({window:'window',document:'document',canvas:"document.querySelector('#world canvas')",ui:"document.querySelector('#ui')"})){

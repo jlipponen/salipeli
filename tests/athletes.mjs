@@ -19,7 +19,7 @@ try{
     const all=sheet(1280,864), compare=sheet(1280,780), action=sheet(1536,870)
     const lineup=sheet(1440,784)
     lineup.fillStyle='#f9f8f5';lineup.fillRect(0,0,1440,784)
-    const names=['Raudo','Jonna','Tuula','Tiina','Kalle','Nostaja','Tsemppari','Puhelinsoturi','Peilikaveri','Protsku-Pena']
+    const names=['Raudo','Jonna','Tuuli','Tiina','Timo','Nostaja','Tsemppari','Puhelinsoturi','Peilikaveri','Protsku-Pena']
     lineup.fillStyle='#28272c';lineup.textAlign='center';lineup.font='bold 19px Barlow Condensed, sans-serif'
     const moments=['roar','flex','idle','idle','walk','idle','idle','phone','flex','idle']
     compare.fillText('01    /    First pass',24,34);compare.drawImage(before,0,0,1280,216,0,42,1280,216)

@@ -206,7 +206,7 @@ const flows={
   },
   async exerciseVariants(){
     for(const [station,line] of [['rack-1',fi.roast.squat],['dumbbells-1',fi.roast.curl],['platform-1',fi.roast.platform]]){
-      const t=await open();await t.start('tiina');await t.quiet()
+      const t=await open();await t.start('kalle');await t.quiet()
       await t.station(station);await t.outcome(true)
       if(station==='dumbbells-1')await t.set({move:'curl'})
       if(station==='platform-1')await t.set({move:'deadlift'})

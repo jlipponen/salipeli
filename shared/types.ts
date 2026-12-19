@@ -1,9 +1,8 @@
-export const ids = ['make','jonna','tuula','tiina','kalle'] as const
+export const ids = ['jonna','make','tuula','kalle'] as const
 export type Id = typeof ids[number]
 export type Character = { id: Id; L: number; V: number; T: number }
 export const characters: Character[] = [
-  {id:'make',L:2,V:9,T:4}, {id:'jonna',L:8,V:2,T:5}, {id:'tuula',L:5,V:5,T:5},
-  {id:'tiina',L:4,V:4,T:7}, {id:'kalle',L:6,V:3,T:6}
+  {id:'jonna',L:8,V:2,T:5}, {id:'make',L:2,V:9,T:4}, {id:'tuula',L:5,V:5,T:5}, {id:'kalle',L:6,V:3,T:6}
 ]
 export const groups = ['legs','push','pull','core'] as const
 export type Group = typeof groups[number]
@@ -23,4 +22,4 @@ export type Result = {
   exhausted:boolean; lost:number; roars:number
 }
 export type Entry = {nick:string; charId:Id; score:number; ts:number}
-export type Submission = {nick:string; charId:Id; score:number; sets:Action[]; token:string; version:1}
+export type Submission = {nick:string; charId:Id; score:number; sets:Action[]; token:string; version:2}

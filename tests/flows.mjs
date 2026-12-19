@@ -605,7 +605,7 @@ const flows={
 
   async replays(){
     const t=await open()
-    const ids=['tuula','tiina','make','kalle']
+    const ids=['tuula','jonna','make','kalle']
     for(const [i,id] of ids.entries()){
       await t.start(id,'Kierros')
       await t.quiet()
@@ -767,7 +767,7 @@ const flows={
   },
 
   async areaChips(){
-    const t=await open();await t.start('tiina');await t.quiet()
+    const t=await open();await t.start('kalle');await t.quiet()
     const chips=await t.page.locator('.areas button').allInnerTexts()
     assert.deepEqual(chips,['Takahuone','Nostolava','Vapaat painot','Laitteet','Penkit','Kardio'])
     const areas=Object.fromEntries(map.layers[0].objects.filter(o=>o.type==='area').map(o=>[o.name,world({x:(o.x+o.width/2)/32-.5,y:(o.y+o.height/2)/32-.5})]))

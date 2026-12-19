@@ -12,7 +12,7 @@ direction and rules.
 
 ## Play
 
-1. Choose one of five athletes and enter a nickname (required).
+1. Choose one of four athletes and enter a nickname (required).
 2. Tap a station or the floor to move; select an exercise, weight and repetitions
    when you reach a station. The camera can also be dragged or moved using area
    buttons.
@@ -30,7 +30,8 @@ Any weight can be chosen, in 2.5, 5 or 10 kg steps. Trivially light sets never
 fail and absurd ones always do; in between, every extra kilogram and rep raises
 the displayed risk, reps clearly and small weight steps only a little. Low
 mobility only raises the odds, most on technical lifts. A failing set gives out
-at a random moment during the set. Tap
+at a random moment during the set. Applause counts up to 2,000 points per workout,
+and a set needs a short pause after the previous one. Tap
 **Nostolava** to see the platform, then tap the left board for the leaderboard
 or the right one for both Herwannan Hauiskääntö record sheets.
 

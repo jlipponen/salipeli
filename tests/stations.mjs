@@ -11,7 +11,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 const id=process.argv[2]||'jonna'
 const map=JSON.parse(await readFile(new URL('../game/gym-240.json',import.meta.url))).layers[0].objects
 const moves=JSON.parse(await readFile(new URL('../shared/equipment.json',import.meta.url)))
-const chars={make:2,jonna:8,tuula:5,tiina:4,kalle:6}
+const chars={make:2,jonna:8,tuula:5,kalle:6}
 const order=['rack','bench','platform','press','dumbbells','cable','extension']
 const prop=(o,n)=>o.properties?.find(p=>p.name===n)?.value
 const players=map.filter(o=>o.type==='station')
