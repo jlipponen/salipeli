@@ -1,7 +1,8 @@
 {
-  "maxEnergy": 275,
+  "maxEnergy": 250,
   "energyBase": 0.5,
   "failureCost": 1.2,
+  "drainPerSecond": 0.1,
   "roarCost": 5,
   "boostMs": 60000,
   "hoarseMs": 180000,
@@ -29,6 +30,7 @@
   "boostRiskReduction": 0.1,
   "riskFloor": 0.02,
   "riskCeiling": 0.95,
+  "riskRampLoad": 0.5,
 
   "pointsPerRep": 10,
   "failedPoints": -0.5,

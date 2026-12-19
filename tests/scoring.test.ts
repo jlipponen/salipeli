@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exercises, maxKg, mulberry32, reach, replay, risk, scoreLimit } from '../shared/scoring'
+import { drain, exercises, lightness, maxKg, mulberry32, reach, replay, risk, scoreLimit } from '../shared/scoring'
 import { characters, groups } from '../shared/types'
 import type { Action, Lift } from '../shared/types'
 import b from '../shared/balance.json'
@@ -47,6 +47,16 @@ describe('equipment, odds and seeded draws', () => {
     expect(risk(tuula, squat, 75, 8, b.maxEnergy, 1)).toBeCloseTo(skill - 0.1)
     expect(risk({ ...tuula, T: 10 }, squat, 50, 1, b.maxEnergy, 1)).toBe(0.02)
     expect(risk(tuula, squat, 125, 15, 0, 0)).toBe(0.95)
+  })
+
+  it('never fails at the lightest load, and ramps up to the full risk at half of Wmax', () => {
+    for (const c of characters) for (const e of exercises.filter(e => reach(c, e) !== 'unbendable' && reach(c, e) !== 'locked')) {
+      expect(risk(c, e, b.kgStep, b.maxReps, 0, 0)).toBe(0)
+      expect(lightness(c, e, Math.max(2 * b.kgStep, b.riskRampLoad * maxKg(c, e)))).toBe(1)
+    }
+    const full = risk(tuula, squat, 50, 8, b.maxEnergy, 0), half = risk(tuula, squat, 26.25, 8, b.maxEnergy, 0)
+    expect(half).toBeCloseTo(full / 2)
+    expect(risk(tuula, squat, 10, 8, b.maxEnergy, 0)).toBeLessThan(half)
   })
 
   it('keeps deadlift and squat open to everyone, with extra risk per missing flexibility point', () => {
@@ -134,18 +144,20 @@ describe('workout score', () => {
 
 describe('active time, boosts and recovery', () => {
   it('uses set start time for the single-use discount, even on failure', () => {
-    expect(run([roar(0)], 59999)).toMatchObject({ energy: b.maxEnergy - 5, boost: 1, expires: 60000 })
+    expect(run([roar(0)], 59999)).toMatchObject({ boost: 1, expires: 60000 })
+    expect(run([roar(0)], 59999).energy).toBeCloseTo(b.maxEnergy - 5 - drain(59999))
     expect(run([roar(0)], 60000)).toMatchObject({ boost: 0, expires: 0 })
     const actions = [roar(0), lift({ at: 59999.5, success: false })]
     expect(run(actions)).toMatchObject({ boost: 0, expires: 0 })
-    expect(run(actions).energy).toBeCloseTo(b.maxEnergy - 5 - 8.64 * 1.2 * 0.85)
-    expect(run([...actions, lift({ at: 64000 })]).energy).toBeCloseTo(b.maxEnergy - 5 - 8.64 * 1.2 * 0.85 - 8.64)
-    expect(run([roar(0), lift({ at: 60000 })]).energy).toBeCloseTo(b.maxEnergy - 5 - 8.64)
+    expect(run(actions).energy).toBeCloseTo(b.maxEnergy - 5 - 8.64 * 1.2 * 0.85 - drain(59999.5))
+    expect(run([...actions, lift({ at: 64000 })]).energy).toBeCloseTo(b.maxEnergy - 5 - 8.64 * 1.2 * 0.85 - 8.64 - drain(64000))
+    expect(run([roar(0), lift({ at: 60000 })]).energy).toBeCloseTo(b.maxEnergy - 5 - 8.64 - drain(60000))
   })
 
   it('refreshes rather than stacks, with half benefits within three minutes of the last roar', () => {
-    expect(run([roar(0), roar(100)])).toMatchObject({ energy: b.maxEnergy - 10, boost: 0.5, expires: 60100 })
-    expect(run([roar(0), roar(179999), lift({ at: 180000 })]).energy).toBeCloseTo(b.maxEnergy - 10 - 8.64 * 0.925)
+    expect(run([roar(0), roar(100)])).toMatchObject({ boost: 0.5, expires: 60100 })
+    expect(run([roar(0), roar(100)]).energy).toBeCloseTo(b.maxEnergy - 10 - drain(100))
+    expect(run([roar(0), roar(179999), lift({ at: 180000 })]).energy).toBeCloseTo(b.maxEnergy - 10 - 8.64 * 0.925 - drain(180000))
     expect(run([roar(0), roar(100), roar(180099)]).boost).toBe(0.5)
     expect(run([roar(0), roar(180000)]).boost).toBe(1)
   })
@@ -160,6 +172,19 @@ describe('active time, boosts and recovery', () => {
       expect(() => run([...spent, a])).toThrow()
     }
     expect(run(Array.from({ length: Math.ceil(b.maxEnergy / b.roarCost) }, (_, i) => roar(i)))).toMatchObject({ energy: 0, boost: 0 })
+  })
+
+  it('drains energy steadily with active time, and nothing works once the tank is empty', () => {
+    expect(b.drainPerSecond).toBeGreaterThan(0)
+    expect(run([], 60000).energy).toBeCloseTo(b.maxEnergy - 60 * b.drainPerSecond)
+    const empty = b.maxEnergy / b.drainPerSecond * 1000
+    expect(run([], empty).energy).toBe(0)
+    expect(run([], empty * 2).energy).toBe(0)
+    expect(() => run([roar(empty)])).toThrow('Workout already over')
+    expect(() => run([roar(empty - 1000)])).not.toThrow()
+    // A later server clock (pauses included) lowers only the final energy, never the score.
+    const actions = [lift({ at: 30000 })]
+    expect(run(actions, 30000).score).toBe(run(actions, 900000).score)
   })
 })
 
@@ -185,7 +210,7 @@ describe('replay validation', () => {
       // A normal failed set: energy at the failure rate, half points lost, embarrassment, plate allowed.
       const result = replay(make, [miss, { kind: 'plate', at: 1000 }], 1000)
       const e = byId(exercise), load = 50 / maxKg(make, e)
-      expect(result.energy).toBeCloseTo(b.maxEnergy - e.c * 2 * (b.energyBase + load) * b.failureCost)
+      expect(result.energy).toBeCloseTo(b.maxEnergy - e.c * 2 * (b.energyBase + load) * b.failureCost - drain(1000))
       expect(result.points).toBeCloseTo(e.k * 50 / e.base * 2 * b.pointsPerRep * b.failedPoints)
       expect(result.show).toBe(load >= b.showLoad ? -3 * b.embarrassment : 0)
       expect(result.fines).toBe(b.plateFine)
@@ -206,7 +231,8 @@ describe('replay validation', () => {
     expect(() => run([roar(2), roar(1)], 3)).toThrow()
     expect(() => run([lift(), roar(3999)])).toThrow()
     expect(() => run([lift(), lift({ at: 3999 })])).toThrow()
-    expect(run([lift()], 0)).toEqual(run([lift()], 4000))
+    expect({ ...run([lift()], 0), energy: 0 }).toEqual({ ...run([lift()], 4000), energy: 0 })
+    expect(run([lift()], 0).energy - run([lift()], 4000).energy).toBeCloseTo(drain(4000))
   })
 
   it('checks crossing cooldown and at most one plate immediately following a completed miss', () => {

@@ -39,7 +39,7 @@ h1,h2,h3,p{margin:0}h1,h2{font:var(--sport);text-align:center;text-transform:upp
 #profile{position:absolute;top:354px;left:50%;transform:translateX(-50%);width:760px;display:flex;justify-content:space-between;align-items:center;padding:0 32px;height:70px;border-radius:15px;background:var(--sand);box-shadow:0 4px 16px #0d2a272e}
 .bio b{font:var(--sport);font-size:26px;display:block}.bio span{font-size:18px;color:#405f56}
 .stats{display:flex;gap:18px;font-size:18px}.stats div{width:109px}.stats strong{float:right;font:var(--sport);font-size:21px}.stats i{margin-top:6px;height:10px;width:110px;display:block;background:repeating-linear-gradient(90deg,transparent 0 9px,var(--sand) 9px 11px),linear-gradient(90deg,#058664 var(--pct),#dce3db var(--pct));border-radius:2px}
-#login{position:absolute;top:440px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:275px 280px;gap:11px 14px;grid-template-rows:max(58px,var(--touch)) auto}
+#login{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:275px 280px;gap:11px 14px;grid-template-rows:max(58px,var(--touch)) auto}
 #login label{display:flex;align-items:center;padding:0 16px;border-radius:13px;background:#113b34;border:2px solid #a4cbbc;color:#c6ddcf;gap:12px}
 input{user-select:auto;-webkit-user-select:auto;min-width:0;width:100%;background:transparent;border:0;color:white;font-size:max(23px,calc(16px / var(--scale)));height:100%}input::placeholder{color:#dae9df}
 #login label:focus-within{border-color:white}#login input:focus{outline:none}

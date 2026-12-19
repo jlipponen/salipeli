@@ -72,7 +72,7 @@ export class Stage {
   private using=new Map<string,string>()
   private details:Phaser.GameObjects.Graphics
   readonly room:Room
-  private bubbles=new Map<string,{text:Phaser.GameObjects.Text;pos:Point;pinned:boolean}>()
+  private bubbles=new Map<string,{obj:Phaser.GameObjects.Text|Phaser.GameObjects.Container;pos:Point;pinned:boolean;w:number;lift:number}>()
   private z=1
   constructor(private scene:Phaser.Scene){
     this.room=buildRoom(scene)
@@ -163,23 +163,39 @@ export class Stage {
   /** Per frame: bubbles follow their speaker; pinned ones (lane warnings) stay inside the view. */
   frame(view:View){
     this.z=view.z
-    for(const {text,pos,pinned} of this.bubbles.values()){
-      const p=project(pos), s=1/view.z, w=text.width*s/2
-      let x=p.x,y=p.y-95
+    for(const {obj,pos,pinned,w:width,lift} of this.bubbles.values()){
+      const p=project(pos), s=1/view.z, w=width*s/2
+      let x=p.x,y=p.y-lift
       if(pinned||(x>view.x&&x<view.x+view.w&&p.y>view.y&&p.y<view.y+view.h+40)){
         x=Phaser.Math.Clamp(x,view.x+w+6*s,view.x+view.w-w-6*s)
         y=Phaser.Math.Clamp(y,view.y+104*s,view.y+view.h-90*s)
       }
-      text.setScale(s).setPosition(x,y)
+      obj.setScale(s).setPosition(x,y)
     }
   }
-  say(id:string,pos:Point,msg:string,color='#fff6d9',size=20,hold=1450,pinned=false){
-    this.bubbles.get(id)?.text.destroy()
-    const text=this.scene.add.text(0,0,msg,{fontFamily:'Barlow Condensed',resolution:2,fontStyle:'bold',fontSize:`${size}px`,backgroundColor:'#153b34',color,padding:{x:10,y:5}}).setDepth(Z.bubble).setOrigin(.5,1)
-    const bubble={text,pos,pinned}
+  private show(id:string,pos:Point,obj:Phaser.GameObjects.Text|Phaser.GameObjects.Container,w:number,lift:number,hold:number,pinned:boolean){
+    this.bubbles.get(id)?.obj.destroy()
+    obj.setDepth(Z.bubble)
+    const bubble={obj,pos,pinned,w,lift}
     this.bubbles.set(id,bubble)
-    text.setScale(1/this.z).setPosition(project(pos).x,Math.min(WORLD.height,project(pos).y-95))
-    this.scene.time.delayedCall(hold,()=>{if(this.bubbles.get(id)===bubble){text.destroy();this.bubbles.delete(id)}})
+    obj.setScale(1/this.z).setPosition(project(pos).x,Math.min(WORLD.height,project(pos).y-lift))
+    this.scene.time.delayedCall(hold,()=>{if(this.bubbles.get(id)===bubble){obj.destroy();this.bubbles.delete(id)}})
+  }
+  /** Player lines, cheers of the result and lane warnings: dark caption boxes. */
+  say(id:string,pos:Point,msg:string,color='#fff6d9',size=20,hold=1450,pinned=false){
+    const text=this.scene.add.text(0,0,msg,{fontFamily:'Barlow Condensed',resolution:2,fontStyle:'bold',fontSize:`${size}px`,backgroundColor:'#153b34',color,padding:{x:10,y:5}}).setOrigin(.5,1)
+    this.show(id,pos,text,text.width,95,hold,pinned)
+  }
+  /** NPC speech: a compact white comic bubble with a tail, readable for longer than the player's captions. */
+  speak(id:string,pos:Point,msg:string,hold=3400){
+    const text=this.scene.add.text(0,-8,msg,{fontFamily:'Barlow Condensed',resolution:2,fontStyle:'bold',fontSize:'16px',color:'#123932',wordWrap:{width:150},align:'center',lineSpacing:-3}).setOrigin(.5,1)
+    const w=Math.ceil(text.width)+14,h=Math.ceil(text.height)+6,g=this.scene.add.graphics()
+    g.fillStyle(0x123932,.22).fillRoundedRect(-w/2+1,-h-7+2,w,h,9)
+    g.fillStyle(0xffffff).lineStyle(2,0x123932)
+    g.fillRoundedRect(-w/2,-h-7,w,h,9).strokeRoundedRect(-w/2,-h-7,w,h,9)
+    g.fillTriangle(-7,-8.5,5,-8.5,-4,0).lineBetween(-7,-7.5,-4,0).lineBetween(5,-7.5,-4,0)
+    text.setY(-10)
+    this.show(id,pos,this.scene.add.container(0,0,[g,text]),w,88,hold,false)
   }
   /** Score pop beside the player; `right` = the player is on the right of the screen. */
   pop(pos:Point,delta:number,right=false){

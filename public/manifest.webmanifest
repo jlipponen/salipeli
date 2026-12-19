@@ -1,0 +1,10 @@
+{
+  "name": "Salipeli",
+  "short_name": "Salipeli",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#123932",
+  "theme_color": "#123932",
+  "icons": [{ "src": "/plate.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

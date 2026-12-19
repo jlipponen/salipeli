@@ -78,6 +78,8 @@ async function open(viewport={width:960,height:540}){
       window.__said=[];window.__pops=[];window.__done=[];window.__fatigue=[]
       const say=g.art.say.bind(g.art),pop=g.art.pop.bind(g.art),person=g.art.person.bind(g.art),complete=g.complete
       g.art.say=(id,pos,msg,...r)=>{window.__said.push({id,msg,at:g.elapsed});return say(id,pos,msg,...r)}
+      const speak=g.art.speak.bind(g.art)
+      g.art.speak=(id,pos,msg,...r)=>{window.__said.push({id,msg,at:g.elapsed});return speak(id,pos,msg,...r)}
       g.art.pop=(pos,d,...r)=>{window.__pops.push({d,at:g.elapsed});return pop(pos,d,...r)}
       g.art.person=(id,pos,pose,f,l,st,now,fatigue,...r)=>{if(id===g.c.id)window.__fatigue.push(fatigue);return person(id,pos,pose,f,l,st,now,fatigue,...r)}
       g.complete=(r,log,d)=>{window.__done.push({r,log:[...log],d});return complete(r,log,d)}
@@ -507,7 +509,7 @@ const flows={
     const log=ev.done[0].log;assert.equal(log.at(-1).kind,'lift')
     assert.equal(replay(character('make'),log.slice(0,-1),log.at(-1).at).energy>0,true)
     await t.page.locator('.ranking b').first().waitFor()
-    const board=JSON.parse(await t.page.evaluate(()=>localStorage.getItem('salipeli.bests.2')))
+    const board=JSON.parse(await t.page.evaluate(()=>localStorage.getItem('salipeli.bests.3')))
     assert.equal(board.length,1)
     await checkBreakdown(t,'make')
     await t.close()
@@ -595,7 +597,7 @@ const flows={
       assert.equal((await t.events()).done.length,1)
       await t.tap('[data-do=again]')
     }
-    const board=JSON.parse(await t.page.evaluate(()=>localStorage.getItem('salipeli.bests.2')))
+    const board=JSON.parse(await t.page.evaluate(()=>localStorage.getItem('salipeli.bests.3')))
     assert.equal(board.length,1,'one ranked entry, no double record')
     await t.close()
   },

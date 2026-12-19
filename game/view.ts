@@ -1,7 +1,7 @@
 import fi from './fi.json'
 import { characters, type Character, type Id, type Result } from '../shared/types'
 import { portrait } from './art/portrait'
-import { logo, skyline } from './art/daylight'
+import { logo, gymBackdrop } from './art/daylight'
 import { storage, leaderboard, places } from './board'
 import { muted } from './audio'
 
@@ -14,12 +14,12 @@ const icons={
   volume:'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 5q6 7 0 14',
   muted:'M3 9h4l5-5v16l-5-5H3z M16 9l6 6 M22 9l-6 6',
   play:'M5 3l15 9-15 9z',help:'M6 8a6 5.4 0 1 1 9.5 4.3C13 14 12 14 12 16 M12 20v.1',
-  pause:'M8 5v14 M16 5v14',close:'M5 5l14 14 M19 5 5 19',bolt:'M14 2 4 14h7l-1 8 10-12h-7z',
+  pause:'M8 5v14 M16 5v14',menu:'M4 6.5h16 M4 12h16 M4 17.5h16',close:'M5 5l14 14 M19 5 5 19',bolt:'M14 2 4 14h7l-1 8 10-12h-7z',
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 6 0 1 1 16 0',
   lock:'M5 10h14v11H5z M8 10V7a4 4 0 1 1 8 0v3 M12 14v3',
   eye:'M2 12Q12-3 22 12 12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
 }
-export function icon(k:keyof typeof icons){return `<svg class="icon ${k}" aria-hidden="true" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="${k==='pause'?4:2.4}" stroke-linecap="round" stroke-linejoin="round" fill="${k==='bolt'||k==='play'?'currentColor':'none'}" d="${icons[k]}"/></svg>`}
+export function icon(k:keyof typeof icons){return `<svg class="icon ${k}" aria-hidden="true" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="${k==='pause'?4:k==='menu'?2.8:2.4}" stroke-linecap="round" stroke-linejoin="round" fill="${k==='bolt'||k==='play'?'currentColor':'none'}" d="${icons[k]}"/></svg>`}
 export const ctl=(action:string,k:keyof typeof icons,label:string)=>`<button type="button" class="square" data-do="${action}" title="${label}" aria-label="${label}">${icon(k)}</button>`
 export const sound=()=>ctl('sound',muted()?'muted':'volume',muted()?fi.soundOn:fi.soundOff)
 export const tools=()=>`<nav>${sound()}${ctl('help','help',fi.help)}</nav>`
@@ -29,7 +29,7 @@ export function face(id:Id){if(!portraits.has(id))portraits.set(id,portrait(id))
 let title=logo()
 export function background(){
   void document.fonts.load('italic 900 96px Barlow Condensed').then(()=>{const old=title;title=logo();old.replaceWith(title)})
-  const sky=skyline();sky.id='sky';$('#backdrop').append(sky)
+  const sky=gymBackdrop();sky.id='sky';$('#backdrop').append(sky)
   $('#rotate').lastChild!.textContent=fi.rotate
 }
 let noticeTimer=0
@@ -46,7 +46,7 @@ export function choose(c:Character){
 export function menu(c:Character){
   document.body.className='menu'
   ui.innerHTML=`${boardBtn}${tools()}<div class="logo"></div><h1 class="choose">${fi.choose}</h1>
-    <div class="roster">${characters.map(({id})=>`<button class="fighter ${id}" data-do="select" data-id="${id}" aria-label="${fi.names[id]}"><span class="rays"></span><span class="name">${fi.names[id].split('-')[1]}</span><b>✓</b></button>`).join('')}</div>
+    <div class="roster">${characters.map(({id})=>`<button class="fighter ${id}" data-do="select" data-id="${id}" aria-label="${fi.names[id]}"><span class="rays"></span><span class="name">${fi.names[id]}</span><b>✓</b></button>`).join('')}</div>
     <div id="profile" aria-live="polite"></div>
     <form id="login" autocomplete="off"><label>${icon('user')}<input aria-label="${fi.nick}" maxlength="12" placeholder="${fi.nick}" autocapitalize="words" spellcheck="false" enterkeyhint="go"></label><button class="primary" type="submit">${fi.start} ${icon('play')}</button><small>${fi.privacy}</small></form>`
   $('.logo').append(title)

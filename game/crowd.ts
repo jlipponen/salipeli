@@ -259,7 +259,7 @@ export class Crowd {
       if(c.a.state!=='rest'||c.b.state!=='rest'||c.a===this.lifter||c.b===this.lifter){this.hush(c,now);continue}
       if(now<c.at)continue
       if(c.i>=c.lines.length){this.hush(c,now);continue}
-      this.say(c.i%2?c.b:c.a,c.lines[c.i++]);c.at=now+1700
+      this.say(c.i%2?c.b:c.a,c.lines[c.i++]);c.at=now+2300
     }
     // Two visitors standing about close to each other fall into conversation.
     if(now>=this.scan){

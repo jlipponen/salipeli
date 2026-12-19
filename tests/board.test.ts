@@ -22,7 +22,7 @@ async function load(remote = false) {
 }
 const sub = (nick: string, score: number, token = '', charId: Submission['charId'] = 'tuula'): Submission =>
   ({ nick, score, charId, token, version: 1, sets: [{ kind: 'lift', at: 0, exercise: 'squat', kg: 40, reps: 5, success: true, viewers: 0 }] })
-const key = 'salipeli.bests.2'
+const key = 'salipeli.bests.3'
 const reply = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
 beforeEach(() => { vi.useRealTimers() })

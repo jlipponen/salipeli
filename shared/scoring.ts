@@ -33,8 +33,18 @@ export function risk(c: Character, e: Exercise, kg: number, reps: number, energy
     + Math.max(0, e.mobility - c.L) * b.stiffRisk
     + Math.max(0, reps - b.safeReps) * b.repRisk
     - b.boostRiskReduction * boost
-  return Math.min(b.riskCeiling, Math.max(b.riskFloor, chance))
+  return lightness(c, e, kg) * Math.min(b.riskCeiling, Math.max(b.riskFloor, chance))
 }
+
+/** 0 at the lightest selectable load (one plate step), rising linearly to 1 at `riskRampLoad` of Wmax:
+ * an empty-bar warm-up never fails, a working set carries the full risk. */
+export function lightness(c: Character, e: Exercise, kg: number): number {
+  const lightest = b.kgStep, full = Math.max(lightest + b.kgStep, b.riskRampLoad * maxKg(c, e))
+  return Math.min(1, Math.max(0, (kg - lightest) / (full - lightest)))
+}
+
+/** Energy lost just by being in the gym, for `ms` of active time. */
+export const drain = (ms: number) => b.drainPerSecond * ms / 1000
 
 export function mulberry32(seed: number): () => number {
   return () => {
@@ -72,10 +82,14 @@ export function replay(c: Character, actions: Action[], now: number): Result {
   let nextAt = 0, lastCross = -Infinity, lastRoar = -Infinity
   let boost = 0, expires = 0
   let mayDropPlate = false
+  let clock = 0
 
   for (const a of actions) {
     if (!a || !Number.isFinite(a.at) || a.at < nextAt || a.at > now) throw new Error('Invalid action time')
-    if (energy === 0) throw new Error('Workout already over')
+    // Energy also drains steadily with active time; an action after the tank ran dry is invalid.
+    energy -= drain(a.at - clock)
+    clock = a.at
+    if (energy < tolerance) throw new Error('Workout already over')
     nextAt = a.at
     switch (a.kind) {
       case 'lift': {
@@ -126,6 +140,9 @@ export function replay(c: Character, actions: Action[], now: number): Result {
     if (energy < tolerance) energy = 0
   }
 
+  // Drain up to `now` (the server's clock may run ahead of the game's active time: it only lowers energy).
+  if (energy > 0) energy = Math.max(0, energy - drain(Math.max(0, now - clock)))
+  if (energy < tolerance) energy = 0
   if (now >= expires || energy === 0) boost = expires = 0
   const covered = groups.filter(g => coverage[g] >= 1).length
   const unbalanced = groups.some(g => volume[g] > totalVolume * b.dominanceShare)

@@ -215,6 +215,11 @@ export function simulate(c: Character, strat: Strategy, seed: number, think: Thi
     const dt = Math.min(80, DT)
     now += dt
     if (collapsed && now >= collapsed) { r.finish = 'exhausted'; break }
+    // Steady drain (game: Workout.drain): re-read the state every frame while no set is running.
+    if (!active && !collapsed) {
+      state = replay(c, log, now)
+      if (!state.energy) { collapsed = now + 1900; path = []; place = ''; note(now, 'drained -> collapse') }
+    }
     // tickLift
     if (active) {
       const { lift, audience } = active

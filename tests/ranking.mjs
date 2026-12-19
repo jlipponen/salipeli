@@ -92,7 +92,7 @@ try {
     // A finish with no sets ranks nothing.
     await start(page, 'Tyhjä')
     ok((await finish(page)) === fi.noSets, 'no-set finish shows noSets and no rank')
-    ok(await page.evaluate(() => localStorage.getItem('salipeli.bests.2')) === null, 'no-set finish stores nothing')
+    ok(await page.evaluate(() => localStorage.getItem('salipeli.bests.3')) === null, 'no-set finish stores nothing')
 
     // A short local workout is ranked on the device, without any global claim or "short" note.
     await tap(page, 'again')
@@ -122,7 +122,7 @@ try {
     }
 
     // Seeded board: hostile nickname escaped, ties share a place, own row highlighted.
-    await page.evaluate(() => localStorage.setItem('salipeli.bests.2', JSON.stringify([
+    await page.evaluate(() => localStorage.setItem('salipeli.bests.3', JSON.stringify([
       { nick: '<img src=x onerror="window.__xss=1">', charId: 'make', score: 900, ts: 1 },
       { nick: 'Tasan A', charId: 'jonna', score: 500, ts: 2 },
       { nick: 'Tasan B', charId: 'kalle', score: 500, ts: 3 },
@@ -137,7 +137,7 @@ try {
     await tap(page, 'close')
 
     // Corrupted JSON does not break the board.
-    await page.evaluate(() => localStorage.setItem('salipeli.bests.2', '{oops'))
+    await page.evaluate(() => localStorage.setItem('salipeli.bests.3', '{oops'))
     await page.reload(); await page.locator('.fighter canvas').first().waitFor()
     ok((await boardText(page)).includes(fi.empty), 'corrupted board shows the empty state')
     await page.context().close()

@@ -17,7 +17,12 @@ safe.style.cssText='position:fixed;inset:0;visibility:hidden;pointer-events:none
 function resize(){
   const s=getComputedStyle(safe),px=(v:string)=>parseFloat(v)||0
   const top=px(s.paddingTop),bottom=px(s.paddingBottom)
-  const w=window.innerWidth-px(s.paddingLeft)-px(s.paddingRight),h=window.innerHeight-top-bottom
+  // Measure what is really visible: the fixed inset box and the visual viewport. innerWidth/innerHeight can be
+  // stale on phones (meta viewport, toolbars, entering fullscreen) without a resize event.
+  const box=safe.getBoundingClientRect(),vv=window.visualViewport
+  const width=Math.min(box.width||innerWidth,innerWidth,vv?vv.width*vv.scale:Infinity)
+  const height=Math.min(box.height||innerHeight,innerHeight,vv?vv.height*vv.scale:Infinity)
+  const w=width-px(s.paddingLeft)-px(s.paddingRight),h=height-top-bottom
   const scale=Math.min(w/960,h/540)
   document.documentElement.style.setProperty('--scale',String(scale))
   document.documentElement.style.setProperty('--safe-shift',`${(top-bottom)/2}px`)
@@ -66,7 +71,7 @@ async function start(){
   const input=$<HTMLInputElement>('#login input')
   nick=input.value.normalize('NFC').trim()
   if(!validNick(nick)){input.focus();toast(fi.invalid,3500);return}
-  starting=true;input.blur();storage.put('salipeli.nick',nick);storage.put('salipeli.id',chosen.id)
+  fullscreen();starting=true;input.blur();storage.put('salipeli.nick',nick);storage.put('salipeli.id',chosen.id)
   toast('');fx('start');overlay(fi.loading,'','starting')
   try{
     token=await begin()
@@ -77,6 +82,18 @@ async function start(){
 }
 window.addEventListener('resize',resize)
 window.visualViewport?.addEventListener('resize',resize)
+window.addEventListener('orientationchange',()=>setTimeout(resize,250))
+document.addEventListener('fullscreenchange',()=>requestAnimationFrame(resize))
+new ResizeObserver(()=>resize()).observe(safe)
+/** Full screen on the first tap (and again after the browser left it): hides the address and navigation bars. */
+function fullscreen(){
+  const root=document.documentElement as HTMLElement&{webkitRequestFullscreen?:()=>void}
+  if(document.fullscreenElement||!document.fullscreenEnabled&&!root.webkitRequestFullscreen)return
+  const done=()=>{(screen.orientation as ScreenOrientation&{lock?:(o:string)=>Promise<void>}).lock?.('landscape').catch(()=>{})}
+  if(root.requestFullscreen)root.requestFullscreen({navigationUI:'hide'}).then(done,()=>{})
+  else root.webkitRequestFullscreen?.()
+}
+window.addEventListener('click',fullscreen,{capture:true})
 portraitMode.addEventListener('change',e=>{if(e.matches)pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 window.addEventListener('pagehide',pause)

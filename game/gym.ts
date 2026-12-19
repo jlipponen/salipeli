@@ -33,7 +33,7 @@ export class Workout extends Phaser.Scene {
   private state:Result
   private art!:Stage
   private panel:Panel
-  private crowd=new Crowd(this.rnd,(v,msg)=>this.art.say(v.id,v.pos,msg))
+  private crowd=new Crowd(this.rnd,(v,msg)=>this.art.speak(v.id,v.pos,msg))
   private fidget=new Fidget(this.rnd)
   private pos:Point={...spot('start')}
   cam!:Camera
@@ -99,7 +99,7 @@ export class Workout extends Phaser.Scene {
     // A floor tap on a machine's own tile is a request for that machine.
     name||=stations.find(s=>same(s,goal))?.name??''
     const v=this.crowd.busy(name)
-    if(name&&v){this.art.say(v.id,goal,fi.busy);return}
+    if(name&&v){this.art.speak(v.id,v.pos,fi.busy);return}
     this.target=name;this.path=route(this.pos,goal)
     this.poseUntil=0
     if(this.path.length)this.cam.follow()
@@ -154,9 +154,18 @@ export class Workout extends Phaser.Scene {
     this.log.push(action);this.state=replay(this.c,this.log,this.elapsed)
     score(this.state);music(true,!!this.state.boost)
     if(action.kind==='lift'||this.state.score!==old.score)this.art.pop(this.pos,this.state.score-old.score,this.cam.toScreen(project(this.pos)).x>620)
-    if(!this.state.energy){
-      this.collapsed=this.elapsed+1900;this.path=[];this.panel.close();this.art.shake();this.lockControls()
-    }
+    if(!this.state.energy)this.collapse()
+  }
+  private collapse(){
+    this.collapsed=this.elapsed+1900;this.path=[];this.panel.close();this.art.shake();this.lockControls()
+  }
+  private shown=0
+  /** The steady energy drain: re-read the state every frame (cheap), redraw the HUD twice a second. */
+  private drain(now:number){
+    if(this.active||this.collapsed)return
+    this.state=replay(this.c,this.log,now)
+    if(!this.state.energy){score(this.state);this.collapse();return}
+    if(now-this.shown>=500){this.shown=now;score(this.state);if(this.panel.open)this.refresh()}
   }
   private tickLift(){
     const current=this.active!,{lift,audience}=current
@@ -178,7 +187,7 @@ export class Workout extends Phaser.Scene {
     this.art.say(this.c.id,this.pos,!ok&&reach(this.c,this.panel.exercise)==='unbendable'?fi.unbendable:line,ok?'#87ffee':'#ff98a6',25)
     for(const [i,v] of audience.entries()){
       v.attention=this.elapsed+16000
-      this.art.say(v.id,v.pos,(ok?fi.cheer:fi.laugh)[i%3])
+      this.art.speak(v.id,v.pos,(ok?fi.cheer:fi.laugh)[i%3])
     }
     if(this.streak>1)this.combo(`${this.streak} ${fi.streak}`)
     if(Object.values(this.state.coverage).every(n=>n>=1))this.combo(fi.all)
@@ -199,7 +208,7 @@ export class Workout extends Phaser.Scene {
     })
     if(victim||t>=1){
       disc.destroy();this.plate=undefined;this.lockControls()
-      if(victim){this.art.say(victim.id,victim.pos,fi.ouch);this.apply({kind:'plate',at:this.elapsed});fx('plate')}
+      if(victim){this.art.speak(victim.id,victim.pos,fi.ouch);this.apply({kind:'plate',at:this.elapsed});fx('plate')}
     }
   }
   /** Hidden etiquette: no cue, only the lifter's reaction when somebody walks in front of a snatch or jerk. */
@@ -216,9 +225,9 @@ export class Workout extends Phaser.Scene {
     this.elapsed+=dt
     const now=this.elapsed
     if(this.collapsed&&now>=this.collapsed){this.complete(this.state,this.log,now);return}
-    if(this.state.boost&&now>=this.state.expires&&!this.active){
-      this.state=replay(this.c,this.log,now);score(this.state);this.refresh();music(true)
-    }
+    const boosted=!!this.state.boost
+    this.drain(now)
+    if(boosted&&!this.state.boost&&!this.active){score(this.state);this.refresh();music(true)}
     if(this.active)this.tickLift()
     if(this.plate)this.roll()
     if(this.frozen&&now>=this.frozen){this.frozen=0;this.lockControls()}

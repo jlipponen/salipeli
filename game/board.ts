@@ -19,7 +19,7 @@ export const storage = {
   get temporary(){return temporary||(temporary=probe())}
 }
 const remote = import.meta.env.VITE_USE_REMOTE_LEADERBOARD === 'true'
-const key = 'salipeli.bests.2'
+const key = 'salipeli.bests.3'
 function valid(e:Entry){return !!e && typeof e==='object' && ids.includes(e.charId) && typeof e.nick==='string' && Number.isFinite(e.score)}
 const byScore=(a:Entry,b:Entry)=>b.score-a.score||(a.ts||0)-(b.ts||0)
 // Tolerate corrupted, non-array or hand-edited data: keep one best entry per nickname.
