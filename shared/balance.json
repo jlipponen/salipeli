@@ -11,6 +11,7 @@
 
   "baseStrength": 0.4,
   "strengthPerPoint": 0.12,
+  "squatBonusPerPointAboveFive": 0.173,
   "maxLoad": 1.25,
   "kgStep": 2.5,
   "maxReps": 15,

@@ -65,6 +65,7 @@ export class Workout extends Phaser.Scene {
   }
   /** Lifts logged so far, for the early-exit prompt. */
   get lifts(){return this.log.filter((a):a is Lift=>a.kind==='lift')}
+  get boosted(){return !!this.state.boost}
   get busy(){return !!(this.active||this.collapsed||this.plate)}
   preload(){loadRoom(this)}
   create(){

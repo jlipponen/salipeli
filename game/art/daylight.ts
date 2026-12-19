@@ -39,12 +39,15 @@ export function gymBackdrop(){
   return a
 }
 
+const emblem=new Image()
+emblem.src='/plate.svg'
 export function logo(){
   const a=document.createElement('canvas');a.width=896;a.height=216
   const c=a.getContext('2d')!;c.scale(2,2);c.translate(33,10)
-  c.beginPath();c.arc(72,22,13,0,Math.PI*2);c.fillStyle='#d86136';c.fill()
-  c.fillStyle='#153d36';c.beginPath();c.moveTo(0,77);c.lineTo(48,10);c.lineTo(86,77);c.lineTo(65,77);c.lineTo(47,44);c.lineTo(24,77);c.fill()
-  c.beginPath();c.moveTo(34,77);c.lineTo(47,58);c.lineTo(57,77);c.fill()
-  c.font='italic 900 96px Barlow Condensed';c.textBaseline='alphabetic';c.fillText('SALIPELI',96,78,283)
+  const draw=()=>c.drawImage(emblem,-5,-2,94,94)
+  if(emblem.naturalWidth)draw();else emblem.addEventListener('load',draw,{once:true})
+  c.font='italic 900 96px Barlow Condensed'
+  c.fillStyle='#153d36';c.fillText('SALIPELI',96,76,283)
+  c.fillStyle='#d86136';c.fill(new Path2D('M96 81H371L367 87H95Z'))
   return a
 }

@@ -1,13 +1,17 @@
 import { storage } from './board'
+import normalUrl from './music/normal.mp3'
+import boostUrl from './music/boost.mp3'
+import meta from './music/soundtrack.json'
 
-// Small monophonic voices with separate envelopes; no samples or autoplay.
-let ctx:AudioContext|undefined, timer:number|undefined, step=0
+// Effects are small synthesised voices; music is a looping recording. Nothing plays before a tap.
+let ctx:AudioContext|undefined
 let mute=storage.read('salipeli.mute')==='1', running=false, fast=false
 export const muted=()=>mute
 export function unlock(){
   if(mute || !window.AudioContext)return
   ctx??=new AudioContext()
-  if(ctx.state==='suspended')void ctx.resume().catch(()=>{})
+  if(ctx.state!=='running')void ctx.resume().then(sync,()=>{})
+  else void sync()
 }
 export function toggle(){
   mute=!mute; storage.put('salipeli.mute',mute?'1':'0')
@@ -28,68 +32,64 @@ export function fx(kind:keyof typeof riffs|'rep'|'roar'|'plate'){
   }
   riffs[kind].forEach((f,i)=>note(f,.17,.045,'square',i*(kind==='select'?.045:.09)))
 }
-// Four bars of syncopated low-string hits. Negative frets leave space for the drums.
-const riff=[
-  0,0,-1,0,-1,-1,1,0,-1,0,0,-1,6,-1,5,-1,
-  0,-1,0,0,-1,3,-1,0,0,-1,-1,1,-1,-1,6,5,
-  0,0,-1,0,-1,-1,1,0,-1,0,0,-1,8,-1,6,-1,
-  3,-1,-1,3,1,-1,0,-1,0,0,-1,0,-1,1,-1,-1
-]
-let nextBeat=0, noise:AudioBuffer|undefined, amp:WaveShaperNode|undefined
-function chug(audio:AudioContext,hz:number,t:number,hold:number){
-  if(!amp){
-    amp=audio.createWaveShaper()
-    amp.curve=Float32Array.from({length:1025},(_,i)=>Math.tanh((i-512)/85))
-    const cab=audio.createBiquadFilter(),level=audio.createGain()
-    cab.frequency.value=1800;level.gain.value=.082
-    amp.connect(cab).connect(level).connect(audio.destination)
-  }
-  const env=audio.createGain()
-  env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.7,t+.004)
-  env.gain.exponentialRampToValueAtTime(.001,t+hold)
-  env.connect(amp)
-  for(const ratio of [1,1.008,1.5]){
-    const osc=audio.createOscillator()
-    osc.type='sawtooth'
-    osc.frequency.setValueAtTime(hz*ratio*1.08,t)
-    osc.frequency.exponentialRampToValueAtTime(hz*ratio,t+.024)
-    osc.connect(env);osc.start(t);osc.stop(t+hold)
-  }
+// ── Soundtrack: pre-rendered loops from `npm run music` (tools/soundtrack.mjs). Replace the MP3s to change it.
+type Kind='normal'|'boost'
+const urls:Record<Kind,string>={normal:normalUrl,boost:boostUrl}
+const bytes:Partial<Record<Kind,Promise<ArrayBuffer>>>={}
+const fetchTrack=(k:Kind)=>bytes[k]??=fetch(urls[k]).then(r=>r.arrayBuffer())
+void fetchTrack('normal').catch(()=>{})
+type Track={buffer:AudioBuffer;start:number;loop:number}
+const tracks:Partial<Record<Kind,Promise<Track|undefined>>>={}
+function load(k:Kind){
+  return tracks[k]??=fetchTrack(k).then(b=>ctx!.decodeAudioData(b.slice(0))).then(buffer=>{
+    // MP3 decoders may add a few milliseconds of priming silence: find the first downbeat.
+    const data=buffer.getChannelData(0),scan=Math.min(data.length,Math.round(buffer.sampleRate*.4))
+    let peak=0;for(let i=0;i<scan;i++)peak=Math.max(peak,Math.abs(data[i]))
+    let onset=0;while(onset<scan&&Math.abs(data[onset])<.25*peak)onset++
+    return {buffer,start:Math.max(0,onset/buffer.sampleRate-meta[k].onset),loop:meta[k].seconds}
+  }).catch(()=>{delete tracks[k];return undefined})
 }
-function metal(audio:AudioContext,t:number,snare:boolean){
-  if(!noise){
-    noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*.2),audio.sampleRate)
-    const samples=noise.getChannelData(0)
-    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
-  }
-  const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),env=audio.createGain()
-  src.buffer=noise;filter.type='highpass';filter.frequency.value=snare?950:6700
-  env.gain.setValueAtTime(snare?.135:.055,t)
-  env.gain.exponentialRampToValueAtTime(.0001,t+(snare?.18:.055))
-  src.connect(filter).connect(env).connect(audio.destination);src.start(t)
-}
-function beat(){
-  if(!running)return
-  if(ctx&&!mute&&ctx.state==='running'&&!document.hidden){
-    nextBeat=Math.max(ctx.currentTime,nextBeat)
-    while(nextBeat<ctx.currentTime+.08){
-      const i=step++%riff.length,fret=riff[i],delay=nextBeat-ctx.currentTime
-      const tick=15/(fast?162:136)
-      if(fret>=0){
-        const hz=46.25*2**(fret/12)
-        chug(ctx,hz,nextBeat,tick*(riff[(i+1)%riff.length]<0?1.85:.87))
-        note(hz,tick*1.4,.075,'sine',delay)
+let bus:GainNode|undefined
+let playing:{kind:Kind;source:AudioBufferSourceNode;gain:GainNode;at:number;from:number;loop:number}|undefined
+const resumeAt:Record<Kind,number>={normal:0,boost:0}
+const wanted=():Kind|undefined=>running&&ctx&&ctx.state==='running'&&!mute?fast?'boost':'normal':undefined
+let syncing=false
+async function sync(){
+  if(syncing||!ctx)return
+  syncing=true
+  try{
+    for(;;){
+      const want=wanted()
+      if(playing?.kind===want)return
+      if(playing){
+        const p=playing,now=ctx.currentTime
+        resumeAt[p.kind]=p.kind==='boost'?0:(p.from+now-p.at)%p.loop
+        p.gain.gain.cancelScheduledValues(now);p.gain.gain.setValueAtTime(p.gain.gain.value,now);p.gain.gain.linearRampToValueAtTime(0,now+.35)
+        p.source.stop(now+.4);playing=undefined
       }
-      if(i%8===0||fret===0||fast&&i%2===0)note(158,.143,.17,'sine',delay,36)
-      if(i%8===4)note(200,.12,.072,'triangle',delay,112)
-      if(i%2===0||fast)metal(ctx,nextBeat,i%8===4)
-      nextBeat+=tick
+      if(!want)return
+      const track=await load(want)
+      if(!track||wanted()!==want||playing)continue
+      bus??=ctx.createGain();bus.gain.value=.5;bus.connect(ctx.destination)
+      const source=ctx.createBufferSource(),gain=ctx.createGain(),now=ctx.currentTime+.03
+      source.buffer=track.buffer;source.loop=true
+      source.loopStart=track.start;source.loopEnd=track.start+track.loop
+      gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(1,now+.35)
+      source.connect(gain).connect(bus)
+      const from=resumeAt[want]%track.loop
+      source.start(now,track.start+from)
+      playing={kind:want,source,gain,at:now,from,loop:track.loop}
+      // Warm the boost loop once the main one plays.
+      if(want==='normal')void fetchTrack('boost').catch(()=>{})
     }
-  }
-  timer=window.setTimeout(beat,35)
+  }finally{syncing=false}
 }
 export function music(on:boolean,boost=false){
-  fast=boost
-  if(on===running)return
-  running=on;clearTimeout(timer);nextBeat=0;if(on)beat()
+  fast=boost;running=on
+  void sync()
 }
+document.addEventListener('visibilitychange',()=>{
+  if(!ctx)return
+  if(document.hidden)void ctx.suspend()
+  else if(!mute)void ctx.resume().then(sync,()=>{})
+})

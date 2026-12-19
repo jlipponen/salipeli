@@ -31,13 +31,18 @@ describe('equipment, odds and seeded draws', () => {
 
   it('matches Tuula’s worked squat example, without rounding the intermediate values', () => {
     expect(maxKg(tuula, squat)).toBe(100)
-    expect(maxKg(make, squat)).toBe(148)
     expect(risk(tuula, squat, 100, 8, b.maxEnergy, 0)).toBeCloseTo(0.577778, 6)
     expect(risk(tuula, squat, 85, 8, b.maxEnergy, 0)).toBeCloseTo(0.397778, 6)
     const result = run([lift()])
     expect(result.points).toBe(68)
     expect(result.energy).toBeCloseTo(b.maxEnergy - 8.64)
     expect(result.score).toBe(75) // 68 × (1 + .25 − .15)
+  })
+
+  it('lets a fresh Raudo warm up at 70 kg and attempt a near-even 200 kg single', () => {
+    expect(risk(make, squat, 70, 1, b.maxEnergy, 0)).toBeLessThan(.08)
+    expect(risk(make, squat, 200, 1, b.maxEnergy, 0)).toBeCloseTo(.5, 2)
+    expect(replay(make, [lift({ kg: 200, reps: 1 })], 0).points).toBeGreaterThan(0)
   })
 
   it('combines load, fatigue and reps with the mobility edge and boost', () => {
@@ -74,11 +79,12 @@ describe('equipment, odds and seeded draws', () => {
     expect(reach(make, byId('deadlift'))).toBe('stiff')
     expect(reach(make, squat)).toBe('stiff')
     expect(risk(make, byId('deadlift'), 133.2, 8, b.maxEnergy, 0)).toBeCloseTo(skill + b.stiffRisk)
-    expect(risk(make, squat, 110, 8, b.maxEnergy, 0)).toBeCloseTo(skill + 2 * b.stiffRisk)
+    const workingWeight = maxKg(make, squat) * b.safeLoad
+    expect(risk(make, squat, workingWeight, 8, b.maxEnergy, 0)).toBeCloseTo(skill + 2 * b.stiffRisk)
     expect(b.stiffRisk).toBeGreaterThan(b.mobilityRisk)
     // Exactly enough flexibility keeps the old edge risk; more than enough, none.
-    expect(risk({ ...make, L: 4 }, squat, 110, 8, b.maxEnergy, 0)).toBeCloseTo(skill + b.mobilityRisk)
-    expect(risk({ ...make, L: 5 }, squat, 110, 8, b.maxEnergy, 0)).toBeCloseTo(skill)
+    expect(risk({ ...make, L: 4 }, squat, workingWeight, 8, b.maxEnergy, 0)).toBeCloseTo(skill + b.mobilityRisk)
+    expect(risk({ ...make, L: 5 }, squat, workingWeight, 8, b.maxEnergy, 0)).toBeCloseTo(skill)
     expect(reach(make, byId('overhead'))).toBe('locked')
   })
 

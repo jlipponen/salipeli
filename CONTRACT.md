@@ -8,6 +8,8 @@ Read `shared/types.ts`. Never mutate imported data. All files ESM. UI strings in
 
 `replay(c,actions,now)` validates a monotonic log in active milliseconds. Lifts start at `at`, last `reps * 500` ms and block subsequent actions until completion. A preview may use `now=last.at`. The last lift can exhaust the athlete; no actions after exhaustion. Energy starts at 250, drains at 0.1 per active second and cannot be replenished. A repeated roar within 180 seconds halves the benefit without stacking. A plate fine can follow a failed set once; crossing has a three-second cooldown. Round only the final score. See [balance.json](shared/balance.json) for tuning.
 
+Squat capacity gets an extra strength bonus above V=5. Squat technique and mobility penalties scale with relative weight and set length up to their full value. For a fresh, unboosted Raudo, a 200 kg single is approximately even odds.
+
 ## API
 `POST /api/session` returns `{token,startedAt}`. `POST /api/scores` uses the package version string on the wire and returns `{stored,best,rank}` with a numeric best. `GET /api/scores?limit=50` returns `{scores}` with ranked entries. `GET /api/scores/me?nick=X` returns `{nick,best,rank}` or 404. JSON errors use `{error}`. See [infra/README.md](infra/README.md) for validation, persistence and deployment.
 
