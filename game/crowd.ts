@@ -10,7 +10,7 @@ export type Visitor={id:Role;pos:Point;path:Point[];state:State;until:number;sta
   /** Sets done in the current block, and the station the previous block used. */
   sets:number;last:string}
 // Resting spots spread over the hall and the back room (open floor, never a standing spot or the strip).
-export const spots=[{x:5,y:8},{x:6,y:9},{x:6,y:15},{x:10,y:9},{x:17,y:9},{x:22,y:9},{x:18,y:11},{x:22,y:12},{x:13,y:14},{x:11,y:15},{x:16,y:14},{x:22,y:15},{x:26,y:9},{x:27,y:15},{x:4,y:2},{x:6,y:3}]
+export const spots=[{x:8,y:8},{x:6,y:9},{x:6,y:15},{x:10,y:9},{x:17,y:9},{x:22,y:9},{x:18,y:11},{x:22,y:12},{x:13,y:14},{x:11,y:15},{x:16,y:14},{x:22,y:15},{x:26,y:9},{x:27,y:15},{x:4,y:2},{x:6,y:3}]
 for(const s of spots)if(!passable(s))throw Error(`Rest spot ${s.x},${s.y} is not open floor`)
 
 // Everything a visitor may use: player stations (except the platform lanes) and NPC equipment.
@@ -47,7 +47,7 @@ export const profiles:Record<Role,Profile>={
   pena:{kinds:['dumbbells','pulldown','shoulderpress','cable','bench'],rest:['drink','stretch-arm','watch'],after:['recover','drink'],social:.12},
   runner:{kinds:['treadmill','elliptical','bike','rower'],home:'cardio',sets:1,long:9,rest:['drink','watch','stretch-quad'],after:['drink','recover','wipe'],social:.1},
   calis:{kinds:['dip','pullup','wallbars','abbench','abcrunch','calf','hipthrust'],home:'backroom',rest:['stretch-arm','stretch-side','wipe','watch'],after:['recover','wipe'],social:.1},
-  bro:{kinds:['flatbench','bench','cable'],home:'benches',rest:['pose-double','pose-lat','drink','watch'],after:['recover','drink','wipe'],social:.25},
+  bro:{kinds:['flatbench','bench','crossover'],home:'benches',rest:['pose-double','pose-lat','drink','watch'],after:['recover','drink','wipe'],social:.25},
   pt:{kinds:[],rest:['watch'],after:['watch'],pair:true},
   client:{kinds:['press','extension','cable','pulldown','shoulderpress','bench'],home:'machines',rest:['recover','drink','wipe'],after:['recover','drink'],pair:true},
   stretch:{kinds:['wallbars','abbench'],home:'lifting',rest:['stretch-reach','stretch-quad','stretch-arm','stretch-side'],after:['stretch-side','drink'],social:.6},

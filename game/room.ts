@@ -102,7 +102,7 @@ export const isRoomStation=(name:string)=>spots.some(s=>s.name===name)
 
 /** Body offset (logical px from the station anchor's screen point), facing and depth bias on the machine.
  * The foot ring stays on the anchor; only the body moves. depth is added to depthFor(anchor). */
-export type Stance={dx:number;dy:number;left?:boolean;depth?:number;move?:string;cable?:[number,number]}
+export type Stance={dx:number;dy:number;left?:boolean;depth?:number;move?:string;cable?:number[]}
 type Table=Partial<Record<string,Stance>>
 // Measured on the 240 bake, keyed by kind and approach side.
 // An exercise pose or 'phone' (sitting NPC) uses its own entry; '*' covers other standing poses (idle, flex, idles);
@@ -120,8 +120,8 @@ const stances:Record<string,Table>={
   'press:legpress:s':{press:T(0,-.65,{left:false,depth:over},8),phone:T(0,-.2,{left:false,depth:over})},
   'extension:n':{extension:T(-.45,-.4,{left:true,depth:over}),phone:T(-.45,-.4,{left:true,depth:over})},
   'cable:low:s':{row:T(0,.05,{left:false,depth:over},12),twist:T(0,.1,{left:false}),crunch:T(0,.15,{left:false}),phone:T(0,.05,{left:false,depth:over},2)},
-  // Crossover and high pulley: standing work in front of the stack; the row sits on the floor facing the pulley.
-  'cable:s':{row:T(1,0,{left:false}),twist:T(1,0,{left:false}),crunch:T(1,0,{left:false})},
+  // Crossover: standing between the two towers, facing the camera.
+  'crossover:s':{fly:T(0,.35,{left:false,depth:over})},
   'rack:cage:s':{squat:T(0,-.2,{left:true})},
   'rack:cage:n':{squat:T(0,.6,{left:true,depth:KY*.6})},
   'rack:stand:s':{squat:T(.5,-.15,{left:true})},
@@ -138,7 +138,8 @@ const stances:Record<string,Table>={
   'abcrunch:w':{machinecrunch:T(.5,.5,{left:true,depth:KY*2.1},seat(.14)),phone:T(.7,.5,{left:true,depth:KY*1.6},seat(.35))},
   'abbench:w':{situp:T(.85,.5,{left:false,depth:KY*2.1},seat(.19)),phone:T(1,.5,{left:true,depth:KY*1.9},seat(.45))},
   'calf:w':{'*':T(.75,.5,{left:true,depth:KY*2.1},seat(.17))},
-  'hipthrust:s':{hipthrust:T(.5,.16,{left:true,depth:KY*1.3},seat(.1)),phone:T(.5,-.2,{left:false,depth:KY*1.3},seat(.15))},
+  // Turned 90° (owner, 19 Dec): shoulders on the north–south bench, body towards the east.
+  'hipthrust:e':{hipthrust:T(.55,.5,{left:false,depth:KY*1.3},seat(.1)),phone:T(.2,.5,{left:true,depth:KY*1.3},seat(.15))},
   'bike:w':{cycle:T(0,.35,{left:true,depth:KY*1.4},seat(.27)),phone:T(0,.35,{left:true,depth:KY*1.4},seat(.55))},
   'rower:s':{erg:T(0,0,{left:true,depth:over},-4),phone:T(.25,0,{left:true,depth:over},-5)},
   'treadmill:n':{'*':T(0,0,{left:true,depth:over},seat(.23))},
@@ -164,8 +165,13 @@ export function stance(pose:string,station:string):Stance|undefined{
   // into the sprite's local pixels (relative to its feet), undoing the flip.
   if(['row','twist','crunch'].includes(pose)){
     const model=models.get(station)
-    const [x,y]=model==='high'?[-4,-108]:model==='low'?[43,-32]:[79,-25]
+    const [x,y]=model==='high'?[-4,-108]:[43,-32]
     result.cable=[(x-result.dx)*(v.left?-1:1),y-result.dy]
+  }
+  // Crossover handles at about 1.75 m on both towers, 2.65 tiles either side of the anchor.
+  if(pose==='fly'){
+    const h=seat(1.75),[ax,ay]=[2.65*KX,2.65*KY]
+    result.cable=[[-ax,-ay-h],[ax,ay-h]].flatMap(([x,y])=>[(x-result.dx)*(v.left?-1:1),y-result.dy])
   }
   return result
 }

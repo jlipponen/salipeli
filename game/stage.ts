@@ -112,7 +112,7 @@ export class Stage {
     const p=project(pos)
     const s=station?stance(pose,station):undefined
     const move=s?.move??pose
-    const key=[id,move,frame,fatigue,s?.cable].join(':')
+    const key=[id,move,frame,fatigue,s?.cable?.join()].join(':')
     this.texture(key,()=>body(id,move,frame,fatigue,2,s?.cable))
     let sprite=this.actors.get(id)
     if(!sprite){sprite=this.scene.add.image(0,0,key).setOrigin(.5,1).setScale(.5);this.actors.set(id,sprite)}

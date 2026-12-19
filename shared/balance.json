@@ -33,6 +33,7 @@
   "riskCeiling": 0.95,
   "warmupRisk": 0.16,
   "stiffFloor": 0.65,
+  "techniqueBarKg": 25,
 
   "pointsPerRep": 10,
   "failedPoints": -0.5,

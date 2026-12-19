@@ -25,11 +25,14 @@ export function reach(c: Character, e: Exercise): Reach {
 
 export function risk(c: Character, e: Exercise, kg: number, reps: number, energy: number, boost: number): number {
   const load = kg / maxKg(c, e)
+  // Technical lifts (snatch, jerk) only punish stiffness above a technique bar: 25 kg is doable for everyone,
+  // and the full mobility penalty and risk floor return by twice that.
+  const severity = e.stiff === 'fail' ? Math.min(1, Math.max(0, kg / b.techniqueBarKg - 1)) : 1
   const technique = b.skillRisk * (b.maxSkill - c.T) / (b.maxSkill - 1)
     + (c.L === e.mobility ? b.mobilityRisk : 0)
-    + Math.max(0, e.mobility - c.L) * b.stiffRisk
-  // Short, light squat sets expose less of the lifter's technique and mobility penalty.
-  const exposure = e.id === 'squat' ? Math.min(1, load * (0.5 + reps / b.safeReps)) : 1
+    + Math.max(0, e.mobility - c.L) * b.stiffRisk * severity
+  // Short, light squat and Olympic-lift sets expose less of the lifter's technique and mobility penalty.
+  const exposure = e.id === 'squat' || e.stiff === 'fail' ? Math.min(1, load * (0.5 + reps / b.safeReps)) : 1
   const chance = technique * exposure
     + Math.min(0, load - b.safeLoad) * b.warmupRisk
     + Math.max(0, load - b.safeLoad) * b.overloadRisk
@@ -39,7 +42,7 @@ export function risk(c: Character, e: Exercise, kg: number, reps: number, energy
   // Sloping bounds keep both controls meaningful even for boosted or exhausted athletes.
   const effort = load * b.warmupRisk + (reps - 1) * b.repRisk
   const peak = b.maxLoad * b.warmupRisk + (b.maxReps - 1) * b.repRisk
-  const floor = reach(c, e) === 'unbendable' ? b.stiffFloor : b.riskFloor
+  const floor = reach(c, e) === 'unbendable' ? b.riskFloor + (b.stiffFloor - b.riskFloor) * severity : b.riskFloor
   return Math.min(b.riskCeiling - (peak - effort) / 2, Math.max(floor + effort / 2, chance))
 }
 

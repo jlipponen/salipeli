@@ -106,7 +106,7 @@
      "type": "equipment",
      "x": 0,
      "y": 192,
-     "width": 96,
+     "width": 128,
      "height": 384,
      "rotation": 0,
      "visible": true,
@@ -229,7 +229,7 @@
       {
        "name": "kind",
        "type": "string",
-       "value": "cable"
+       "value": "crossover"
       },
       {
        "name": "label",
@@ -610,9 +610,9 @@
      "id": 26,
      "name": "box",
      "type": "scenery",
-     "x": 96,
+     "x": 128,
      "y": 512,
-     "width": 160,
+     "width": 96,
      "height": 64,
      "rotation": 0,
      "visible": true,
@@ -819,8 +819,8 @@
      "type": "equipment",
      "x": 0,
      "y": 64,
-     "width": 64,
-     "height": 32,
+     "width": 32,
+     "height": 64,
      "rotation": 0,
      "visible": true,
      "properties": [
@@ -932,7 +932,7 @@
      "id": 40,
      "name": "strip",
      "type": "paint",
-     "x": 96,
+     "x": 128,
      "y": 192,
      "width": 64,
      "height": 320,
@@ -1086,7 +1086,7 @@
       {
        "name": "kind",
        "type": "string",
-       "value": "cable"
+       "value": "crossover"
       },
       {
        "name": "front",
@@ -1641,7 +1641,7 @@
       {
        "name": "front",
        "type": "string",
-       "value": "s"
+       "value": "e"
       }
      ]
     },
@@ -1743,7 +1743,7 @@
      "name": "platform-1",
      "type": "station",
      "point": true,
-     "x": 64,
+     "x": 96,
      "y": 256,
      "rotation": 0,
      "visible": true,
@@ -1765,7 +1765,7 @@
      "name": "platform-2",
      "type": "station",
      "point": true,
-     "x": 64,
+     "x": 96,
      "y": 352,
      "rotation": 0,
      "visible": true,
@@ -1787,7 +1787,7 @@
      "name": "platform-3",
      "type": "station",
      "point": true,
-     "x": 64,
+     "x": 96,
      "y": 448,
      "rotation": 0,
      "visible": true,
@@ -1808,7 +1808,7 @@
      "id": 80,
      "name": "zone-1",
      "type": "hazard",
-     "x": 96,
+     "x": 128,
      "y": 224,
      "width": 64,
      "height": 96,
@@ -1826,7 +1826,7 @@
      "id": 81,
      "name": "zone-2",
      "type": "hazard",
-     "x": 96,
+     "x": 128,
      "y": 320,
      "width": 64,
      "height": 96,
@@ -1844,7 +1844,7 @@
      "id": 82,
      "name": "zone-3",
      "type": "hazard",
-     "x": 96,
+     "x": 128,
      "y": 416,
      "width": 64,
      "height": 96,

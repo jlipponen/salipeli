@@ -10,6 +10,7 @@
   { "id": "overhead",  "station": "dumbbells", "groups": ["push"],         "base": 25,  "mobility": 3, "c": 0.5,  "k": 0.8,  "s": 0.8 },
   { "id": "row",       "station": "cable",     "groups": ["pull"],         "base": 60,  "mobility": 2, "c": 0.5,  "k": 0.8,  "s": 0.3 },
   { "id": "twist",     "station": "cable",     "groups": ["core"],         "base": 30,  "mobility": 3, "c": 0.4,  "k": 0.7,  "s": 0.3 },
+  { "id": "fly",       "station": "crossover", "groups": ["push"],         "base": 30,  "mobility": 2, "c": 0.45, "k": 0.75, "s": 0.6 },
   { "id": "crunch",    "station": "cable",     "groups": ["core"],         "base": 40,  "mobility": 1, "c": 0.45, "k": 0.65, "s": 0.3 },
   { "id": "extension", "station": "extension", "groups": ["legs"],         "base": 60,  "mobility": 1, "c": 0.35, "k": 0.6,  "s": 0.3 },
   { "id": "dbpress",   "station": "flatbench", "groups": ["push"],         "base": 30,  "mobility": 2, "c": 0.5,  "k": 0.8,  "s": 0.8 },

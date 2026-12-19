@@ -5,6 +5,8 @@ export function gearKit(k,t){
 const {group,shadow,box,cyl,ball,ring,rail,badge,plane,paint,steel,both,dark,graph,black,gray,oak2,timber,bone,cream,mint,sage,rust,leather,pi,H}=k
 const {feet,cushion,disc,bar,stack}=t
 const white='#f4f1e6',fern='#306055',shell='#eeeadf'
+const wallMat=new T.MeshStandardMaterial({color:'#dbe9e6',transparent:true,opacity:.34,roughness:.55,metalness:0,depthWrite:false,side:T.DoubleSide})
+const edgeMat=new T.MeshStandardMaterial({color:'#eef6f4',transparent:true,opacity:.7,roughness:.4,depthWrite:false})
 const glassMat=new T.MeshStandardMaterial({color:'#d7ecee',transparent:true,opacity:.16,roughness:.08,metalness:.1,depthWrite:false,side:T.DoubleSide})
 const frost=new T.MeshStandardMaterial({color:'#f6fbf8',transparent:true,opacity:.42,roughness:.5,depthWrite:false,side:T.DoubleSide})
 function mat(p,w,d,y=.044){
@@ -158,8 +160,6 @@ function pullUp(P,span=2.4){
  }
  cyl(P,0,2.86,0,.025,span+.06,steel,'x')
  for(const s of both)cyl(P,s*.55,2.86,0,.032,.3,black,'x')
- // Hanging gymnastic rings for the regulars.
- for(const s of both){cable(P,[s*.25,2.84,.02],[s*.25,2.05,.02]);ring(P,s*.25,1.98,.02,.07,.014,timber)}
  shadow(P,0,0,span+.6,.9)
 }
 function hipThrust(P){
@@ -278,11 +278,9 @@ function storage(P,len){
 function crate(P,len){
  const d=.9,h=.46,wood='#c9a173'
  box(P,0,h/2,0,len,h,d,wood,.02)
- // Planks and corner battens, no gear on top.
- for(let i=0;i<4;i++)box(P,0,.06+i*h/4,d/2+.004,len-.02,.012,.006,'#a98258')
+ // Plain boards with corner battens, no gear on top.
  for(const s of both){box(P,s*(len/2-.05),h/2,d/2+.012,.1,h,.024,'#b78f62',.006);box(P,s*(len/2+.006),h/2,0,.024,h,d-.02,'#b78f62',.006)}
  box(P,0,h+.008,0,len+.02,.016,d+.02,'#d2ab7c',.006)
- for(let i=1;i<6;i++)box(P,-len/2+i*len/6,h+.018,0,.012,.004,d,'#a98258')
  const text=paint(2400,240,(c,w,hh)=>{
   c.clearRect(0,0,w,hh)
   c.fillStyle='#141414';c.font=`900 ${hh*.78}px "Arial Black","Impact",sans-serif`;c.textAlign='center';c.textBaseline='middle'
@@ -297,13 +295,14 @@ function crate(P,len){
  const m=plane(P,0,h*.52,d/2+.03,len*.9,h*.62,text);m.material.transparent=true;m.material.alphaTest=.3
  shadow(P,0,0,len*1.1,1.5)
 }
-function glass(P,len,posts){
- const h=2.98
- box(P,len/2,.06,0,len,.12,.14,oak2,.015)
- box(P,len/2,h,0,len,.06,.1,graph,.01)
- const pane=box(P,len/2,h/2,0,len,h-.1,.02,glassMat);pane.castShadow=false
- const band=box(P,len/2,1.05,0,len,.16,.024,frost);band.castShadow=false
- for(const x of posts)box(P,x,h/2,0,.05,h,.08,graph,.01)
+/** A see-through partition wall: one continuous tinted slab with a skirting and a wall cap, no frames or glazing bars. */
+function glass(P,len){
+ const h=2.98,t=.16
+ box(P,len/2,.06,0,len,.12,t+.02,'#e9e6de',.01)
+ const slab=box(P,len/2,h/2+.06,0,len,h-.12,t,wallMat);slab.castShadow=false
+ box(P,len/2,h-.03,0,len,.06,t+.02,'#f1eee6',.006)
+ // Light edges on the open ends show the wall's thickness.
+ for(const x of [.02,len-.02]){const e=box(P,x,h/2,0,.04,h,t,edgeMat);e.castShadow=false}
 }
 function longPlatform(P,len,width,lanes){
  // Rubber base, a timber stand for each lane, painted lane numbers.

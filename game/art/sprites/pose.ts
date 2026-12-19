@@ -394,6 +394,17 @@ export function poseRig(id: string, pose: string, f: number, fatigue: number, bu
       rig.cable = [20.3,29]
       break
     }
+    case 'fly': {
+      // Cable crossover: arms sweep from wide at shoulder height to the hands meeting in front of the chest.
+      stand(0,16-wave/2)
+      const close = wave/2
+      for(const i of [0,1]){
+        const s = i ? 1 : -1
+        rig.arms[i] = joint(shoulderAt(rig,i,bulk),[s*(span+12-close*(span+10)),15+close*6],-s)
+      }
+      rig.cable = [26,0]
+      break
+    }
     case 'twist': {
       const reach = beat(13,1,-13,-1)
       stand(4*stride,16,2*stride)

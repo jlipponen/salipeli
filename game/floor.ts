@@ -37,14 +37,14 @@ export const inBox=(b:Box,p:Point)=>p.x>=b.x-.5&&p.x<b.x+b.w-.5&&p.y>=b.y-.5&&p.
 export const footprints=objects.filter(o=>!o.point&&!o.line&&(o.type==='equipment'||o.type==='scenery'))
   .map(o=>({name:o.name,kind:String(o.props.kind??''),label:String(o.props.label??o.name),...rect(o)}))
 export type Footprint=typeof footprints[number]
-export type Station={name:string;kind:string;label?:string;x:number;y:number;front:string;through:boolean;box:Box}
+export type Station={name:string;kind:string;x:number;y:number;front:string;through:boolean;box:Box}
 const anchor=(o:Obj):Station=>{
   const p={x:o.x,y:o.y}
   // Hit area: the item's own rectangle; for a shared deck (platform lanes), the three rows around the lane.
   const own=footprints.find(f=>f.name===o.name)??footprints.find(f=>inBox(f,p))
   let box:Box=own?{x:own.x,y:own.y,w:own.w,h:own.h}:{x:p.x,y:p.y,w:1,h:1}
   if(own&&own.name!==o.name){const y=Math.max(own.y,p.y-1);box={x:own.x,y,w:own.w,h:Math.min(own.y+own.h,p.y+2)-y}}
-  return {name:o.name,kind:String(o.props.kind),label:own?.label,x:p.x,y:p.y,front:String(o.props.front??'s'),through:o.props.through===true,box}
+  return {name:o.name,kind:String(o.props.kind),x:p.x,y:p.y,front:String(o.props.front??'s'),through:o.props.through===true,box}
 }
 /** Player (and NPC) exercise spots: unique name, shared station kind. */
 export const stations=objects.filter(o=>o.type==='station').map(anchor)
@@ -179,7 +179,7 @@ export function move(p:Point,path:Point[],step:number){
   }
 }
 // Approximate furniture height (logical px) for tap hit areas: a tap on a tall machine's upper body counts.
-const tall:Record<string,number>={rack:48,cable:48,press:32,extension:24,bench:20,dumbbells:28,bar:32,platform:8}
+const tall:Record<string,number>={rack:48,cable:48,crossover:48,press:32,extension:24,bench:20,dumbbells:28,bar:32,platform:8}
 /** The player station whose furniture (or standing tile) is under a tap at world point w. */
 export function stationAt(w:Point):Station|undefined{
   let best:Station|undefined, score=Infinity

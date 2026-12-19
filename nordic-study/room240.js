@@ -101,14 +101,10 @@ function mirror(p,start,len,bottom,height){
  for(let i=1;i<7;i++)box(p,start+i*len/7,bottom+height/2,.07,.014,height,.012,'#93a5a3')
  box(p,start+len/2,bottom-.03,.07,len+.16,.06,.14,'#b8bfbd',.01)
 }
-// Back room: north wall with logo and clock; west wall with a whiteboard (was a window) and wall bars.
+// Back room: north wall with a clock (the SISU sign was removed, owner 19 Dec); west wall with a whiteboard and wall bars.
 {
  const p=group(0,0,-.5,root)
  brickWall(p,-.5,10.5);cap(p,11)
- const logo=paint(1120,500,(c,w,h)=>{
-  c.fillStyle='#f7f2e3';c.fillRect(0,0,w,h);c.fillStyle='#203f38';c.beginPath();c.moveTo(65,315);c.lineTo(206,110);c.lineTo(349,315);c.closePath();c.fill();c.fillStyle='#fbf7ed';c.beginPath();c.moveTo(127,315);c.lineTo(204,202);c.lineTo(288,315);c.fill();c.fillStyle='#bc5e39';c.beginPath();c.arc(283,130,40,0,pi*2);c.fill();c.fillStyle='#203f38';c.font='900 266px Arial';c.fillText('SISU',383,315,660);c.font='600 57px Arial';c.fillText('V O I M A S A L I',389,402)
- })
- box(p,1.2,2.15,.094,2.28,1.04,.092,graph,.012);plane(p,1.2,2.15,.142,2.225,.99,logo)
  const cx=4.6,cy=2.55
  cyl(p,cx,cy,.12,.3,.14,dark,'z');cyl(p,cx,cy,.194,.27,.02,cream,'z')
  for(let i=0;i<12;i++){let a=i*pi/6;box(p,cx+Math.cos(a)*.235,cy+Math.sin(a)*.235,.207,.042,.012,.01,dark).rotation.z=a}
@@ -178,7 +174,7 @@ for(const o of objects.filter(o=>(o.type==='equipment'||o.type==='scenery')&&o.p
  const use=objects.find(s=>(s.type==='station'||s.type==='use')&&s.name===name)
  // Machine model inside a kind (stance tables in game/room.ts are keyed kind:model:front).
  const label=o.props.label??''
- const model={cable:o.width>=6?'crossover':/^Ylä/.test(label)?'high':'low',press:/hack/i.test(label)?'hack':'legpress',bench:/^Vino/.test(label)?'incline':'flat',rack:/teline/i.test(label)?'stand':'cage'}[kind]??kind
+ const model={cable:/^Ylä/.test(label)?'high':'low',press:/hack/i.test(label)?'hack':'legpress',bench:/^Vino/.test(label)?'incline':'flat',rack:/teline/i.test(label)?'stand':'cage'}[kind]??kind
  const build={
   platform:G=>{
    const q=at(G,cx,cz)
@@ -191,9 +187,8 @@ for(const o of objects.filter(o=>(o.type==='equipment'||o.type==='scenery')&&o.p
   dumbbells:G=>{const q=at(G,cx,cz+.03);q.scale.z=.62;t.into(q);t.dumbbells(0,0,0,Math.floor((o.width-.4-.69)/.33))},
   flatbench:G=>{const q=at(G,use.x,cz);g.flatBench(q,1.5)},
   cable:G=>{
-   if(model==='crossover')g.crossover(at(G,cx,cz),Math.min(o.width-.8,6.2))
    // Turned to face the camera (owner, 19 Dec): the stack stands behind the user, back to back with the low row.
-   else if(model==='high')g.highPulley(at(G,use.x,use.y+.7,pi))
+   if(model==='high')g.highPulley(at(G,use.x,use.y+.7,pi))
    else g.lowRow(at(G,use.x,use.y-.6))
   },
   rack:G=>{
@@ -224,7 +219,8 @@ for(const o of objects.filter(o=>(o.type==='equipment'||o.type==='scenery')&&o.p
   rower:G=>g.rower(at(G,cx,cz,H),2.6),
   dip:G=>g.dip(at(G,cx,cz)),
   pullup:G=>g.pullUp(at(G,cx,cz-.05),2.4),
-  hipthrust:G=>g.hipThrust(at(G,cx,cz)),
+  hipthrust:G=>g.hipThrust(at(G,cx,cz,H)),
+  crossover:G=>g.crossover(at(G,cx,cz),Math.min(o.width-.8,6.2)),
   wallbars:G=>g.wallBars(at(G,-.32,cz),1.9),
   // Stretch room, east side: turned 180° (owner, 19 Dec) so the users face into the room.
   abcrunch:G=>g.abCrunch(at(G,cx,cz,-H)),
@@ -234,11 +230,8 @@ for(const o of objects.filter(o=>(o.type==='equipment'||o.type==='scenery')&&o.p
  if(!build)throw Error('No builder for '+kind)
  item(name,fp,build,{kind,model,flat:kind==='platform'})
 }
-// Stretch-room glass leaves the aisle at columns 2–5 open.
-for(const [i0,len] of [[0,2],[6,5]]){
- const n=Math.round(len/1.25)
- item(`glass-${i0}`,{i0,j0:5.5,w:len,h:1},G=>g.glass(at(G,i0-.5,5.5),len,Array.from({length:n+1},(_,i)=>i*len/n)),{kind:'glass'})
-}
+// Stretch-room see-through walls leave the aisle at columns 2–5 open.
+for(const [i0,len] of [[0,2],[6,5]])item(`glass-${i0}`,{i0,j0:5.5,w:len,h:1},G=>g.glass(at(G,i0-.5,5.5),len),{kind:'glass'})
 {
  // Entrance: the front wall is cut away, so the door is an aluminium threshold in the cladding and a mat.
  const d=objects.find(o=>o.type==='door'),[a,b]=d.polyline,z0=a.y/32-.5,z1=b.y/32-.5

@@ -34,17 +34,19 @@ const plus = ([x,y]:Point,u:number,v:number):Point => [x+u,y+v]
 const mix = ([x,y]:Point,[u,v]:Point,t=.5):Point => [x+(u-x)*t,y+(v-y)*t]
 
 /** Hand-painted, articulated daylight figures. Coordinates are logical pixels, origin at top centre. */
-export function body(id:string,pose:string,frame:number,fatigue:number,resolution=2,cable?:Point):HTMLCanvasElement {
+export function body(id:string,pose:string,frame:number,fatigue:number,resolution=2,cable?:number[]):HTMLCanvasElement {
   const canvas = document.createElement('canvas')
-  canvas.width = 128*resolution; canvas.height = 108*resolution
+  // Crossover cables reach both towers: a wider, taller canvas with the feet still at the bottom centre.
+  const [w,top] = cable?.length===4 ? [256,72] : [128,0]
+  canvas.width = w*resolution; canvas.height = (108+top)*resolution
   const c = canvas.getContext('2d')!
-  c.scale(resolution,resolution); c.translate(64,0); c.lineJoin='round'; c.lineCap='round'
+  c.scale(resolution,resolution); c.translate(w/2,top); c.lineJoin='round'; c.lineCap='round'
   drawAthlete(c,id,pose,frame,fatigue,cable)
   return canvas
 }
 
 /** Also used for selection and results: crop the vector art before rasterising. */
-export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,frame:number,fatigue:number,cable?:Point){
+export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,frame:number,fatigue:number,cable?:number[]){
   // New machine moves borrow a body set-up (treadmill = walk, bench dumbbells = bench); the rig still knows the move.
   const pose = drawAs(move)
   const [base,shirt,bulk] = cast[id] ?? cast.tuula
@@ -139,7 +141,16 @@ export function drawAthlete(c:CanvasRenderingContext2D,id:string,move:string,fra
   }
   function handle(){
     if (!rig.cable)return
-    const end=cable?plus(cable,0,106):convert(rig.cable), [left,right]=arms.map(a=>a[1])
+    const [left,right]=arms.map(a=>a[1])
+    if(pose==='fly'){
+      // One D-handle per hand, each cable running to its own tower.
+      for(const [i,h] of [left,right].entries()){
+        const end:Point=cable?.length===4?[cable[i*2],cable[i*2+1]+106]:convert([i?26:-26,0])
+        stroke(end,h,1.65,ink);stroke(end,h,.6,'#999e9b');oval(...h,2.8,2.8,coal[1])
+      }
+      return
+    }
+    const end=cable?plus(cable as Point,0,106):convert(rig.cable)
     const p=pose==='pulldown'?mix(left,right):pose==='crunch'?plus(mix(left,right),0,-14):plus(right,6,0)
     stroke(end,p,1.65,ink);stroke(end,p,.6,'#999e9b')
     if(pose==='pulldown')steel(plus(left,-6,2.6),plus(right,6,-2.6),3)

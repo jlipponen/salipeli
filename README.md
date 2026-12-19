@@ -30,7 +30,8 @@ of failure. Low mobility makes technical lifts especially difficult. Tap
 **Nostolava** to see the platform, then tap the left board for the leaderboard
 or the right one for both Herwannan Hauiskääntö record sheets.
 
-On iPhone, Safari does not let web pages hide its toolbars. For full-screen play,
+Use the fullscreen button at the top right to enter or leave fullscreen. On
+iPhone, Safari does not let web pages hide its toolbars. For full-screen play,
 tap **Share** and choose **Add to Home Screen**; the game shows this tip on iPhone.
 
 ## Run locally

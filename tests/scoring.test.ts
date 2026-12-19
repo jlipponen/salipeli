@@ -88,12 +88,13 @@ describe('equipment, odds and seeded draws', () => {
     expect(reach(make, byId('overhead'))).toBe('locked')
   })
 
-  it('keeps a severe mobility penalty on technical lifts even with a boost', () => {
+  it('makes a 25 kg snatch doable for everyone but keeps a severe mobility penalty on heavy technical lifts', () => {
     for (const c of characters) for (const id of ['snatch', 'jerk']) {
       const e = byId(id)
       expect(reach(c, e)).toBe(c.L >= e.mobility ? 'open' : 'unbendable')
-      if (c.L < e.mobility) expect(risk({ ...c, T: 10 }, e, b.kgStep, 1, b.maxEnergy, 1)).toBeGreaterThanOrEqual(b.stiffFloor)
-      else expect(risk(c, e, b.kgStep, 1, b.maxEnergy, 0)).toBeLessThan(1)
+      expect(b.maxLoad * maxKg(c, e)).toBeGreaterThanOrEqual(b.techniqueBarKg)
+      expect(risk(c, e, b.techniqueBarKg, 1, b.maxEnergy, 0)).toBeLessThan(.08)
+      if (c.L < e.mobility) expect(risk({ ...c, T: 10 }, e, 2 * b.techniqueBarKg, 1, b.maxEnergy, 1)).toBeGreaterThanOrEqual(b.stiffFloor)
     }
   })
 

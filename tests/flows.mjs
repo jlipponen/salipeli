@@ -255,7 +255,7 @@ const flows={
 
   async lockedMoves(){
     const t=await open()
-    const at={rack:'rack-1',bench:'bench-5',platform:'platform-2',press:'press-1',dumbbells:'dumbbells-2',cable:'cable-cross',extension:'extension-1'}
+    const at={rack:'rack-1',bench:'bench-5',platform:'platform-2',press:'press-1',dumbbells:'dumbbells-2',cable:'cable-low',crossover:'cable-cross',extension:'extension-1'}
     const rank=['open','stiff','unbendable','locked']
     for(const c of chars){
       if(c!==chars[0]){await t.tap('[data-do=pause]');await t.finish();await t.tap('[data-do=again]')}

@@ -18,7 +18,7 @@ const spec = {
   'Käsipainoteline 2': { name: 'dumbbells-2', type: 'station', kind: 'dumbbells', front: 's', stand: 'out' },
   'Tasapenkki 1': { name: 'flatbench-1', type: 'station', kind: 'flatbench', front: 'w' },
   'Tasapenkki 2': { name: 'flatbench-2', type: 'station', kind: 'flatbench', front: 'e' },
-  'Ristikkäistalja': { name: 'cable-cross', type: 'station', kind: 'cable', front: 's' },
+  'Ristikkäistalja': { name: 'cable-cross', type: 'station', kind: 'crossover', front: 's' },
   'Kyykkyhäkki 1': { name: 'rack-1', type: 'station', kind: 'rack' },
   'Kyykkyhäkki 2': { name: 'rack-2', type: 'station', kind: 'rack', front: 'n' },
   'Kyykkyteline 1': { name: 'rack-3', type: 'station', kind: 'rack' },
@@ -45,7 +45,7 @@ const spec = {
   'Soutulaite': { name: 'rower', type: 'station', kind: 'rower' },
   'Dippiteline': { name: 'dip', type: 'station', kind: 'dip' },
   'Leuanvetoteline': { name: 'pullup', type: 'station', kind: 'pullup' },
-  'Lantionnostolaite': { name: 'hipthrust', type: 'station', kind: 'hipthrust' },
+  'Lantionnostolaite': { name: 'hipthrust', type: 'station', kind: 'hipthrust', front: 'e' },
   'Puolapuut': { name: 'wallbars', type: 'station', kind: 'wallbars', front: 'e', stand: 'out' },
   'Vatsarutistuslaite': { name: 'abcrunch', type: 'station', kind: 'abcrunch' },
   'Vatsapenkki': { name: 'abbench', type: 'station', kind: 'abbench' },
@@ -53,7 +53,10 @@ const spec = {
 }
 // Owner rearrangement (19 Dec), in tiles [x, y, w, h]; overrides the PDF-derived box.
 const moved = {
-  'Nostolava': [0, 6, 3, 12], 'ÄLÄ KULJE EDESTÄ': [3, 6, 2, 10], 'Varustelaatikko': [3, 16, 5, 2],
+  // The platform reaches one tile closer to the squat stand; the equipment box is shorter, leaving a safe way to the squat stand (owner, 19 Dec).
+  'Nostolava': [0, 6, 4, 12], 'ÄLÄ KULJE EDESTÄ': [4, 6, 2, 10], 'Varustelaatikko': [4, 16, 3, 2],
+  // Hip thrust turned 90° (owner, 19 Dec): the bench runs north–south and the user lies on its east side.
+  'Lantionnostolaite': [0, 2, 1, 2],
   'Kyykkyhäkki 2': [6, 10, 4, 2], 'Kyykkyteline 1': [6, 12, 2, 2],
   'Ylätalja': [11, 10, 2, 2], 'Ylävetolaite': [15, 10, 3, 2], 'Pystypunnerruslaite': [22, 10, 2, 2],
   'Alatalja': [11, 12, 2, 2], 'Reidenojennuslaite': [13, 12, 2, 1], 'Hack-kyykkylaite': [15, 12, 3, 2], 'Jalkaprässi': [19, 11, 3, 3],

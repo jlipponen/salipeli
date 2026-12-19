@@ -2,7 +2,7 @@ import './style.css'
 import fi from './fi.json'
 import { characters, type Character, type Action, type Result } from '../shared/types'
 import { validNick } from '../shared/nick'
-import { $, ui, modal, menu, choose, toast, board, overlay, help, background, result, shareCard, share, sound, number, roastCard } from './view'
+import { $, ui, modal, menu, choose, toast, board, overlay, help, background, result, shareCard, share, sound, number, roastCard, isFullscreen, screenBtn } from './view'
 import { storage, begin, record } from './board'
 import { fx, music, toggle, unlock } from './audio'
 import { enter, type Workout } from './gym'
@@ -93,18 +93,26 @@ async function start(){
 window.addEventListener('resize',resize)
 window.visualViewport?.addEventListener('resize',resize)
 window.addEventListener('orientationchange',()=>setTimeout(resize,250))
-document.addEventListener('fullscreenchange',()=>requestAnimationFrame(resize))
+document.addEventListener('fullscreenchange',()=>{syncScreenButtons();requestAnimationFrame(resize)})
 new ResizeObserver(()=>resize()).observe(safe)
 const touch=matchMedia('(pointer:coarse)')
-/** Request fullscreen only on start, never while editing the nickname. */
-function fullscreen(){
+/** Automatic fullscreen on start for phones and tablets only: on a desktop the button (or F11) does it. */
+function fullscreen(force=false){
   const root=document.documentElement as HTMLElement&{webkitRequestFullscreen?:()=>void}
-  // Phones and tablets only: on a desktop a click should not take over the screen (F11 is there).
-  if(!touch.matches||document.fullscreenElement||!document.fullscreenEnabled&&!root.webkitRequestFullscreen)return
+  if(!force&&!touch.matches||isFullscreen()||!document.fullscreenEnabled&&!root.webkitRequestFullscreen)return
   const done=()=>{(screen.orientation as ScreenOrientation&{lock?:(o:string)=>Promise<void>})?.lock?.('landscape').catch(()=>{})}
   if(root.requestFullscreen)root.requestFullscreen({navigationUI:'hide'}).then(done,()=>{})
   else root.webkitRequestFullscreen?.()
 }
+function toggleFullscreen(){
+  const d=document as Document&{webkitExitFullscreen?:()=>void}
+  if(!isFullscreen())fullscreen(true)
+  else if(document.exitFullscreen)void document.exitFullscreen().catch(()=>{})
+  else d.webkitExitFullscreen?.()
+}
+// Keep every fullscreen button's icon and label in step, whichever way fullscreen changed.
+function syncScreenButtons(){for(const b of document.querySelectorAll<HTMLElement>('[data-do=fullscreen]'))b.outerHTML=screenBtn()}
+document.addEventListener('webkitfullscreenchange',()=>{syncScreenButtons();requestAnimationFrame(resize)})
 portraitMode.addEventListener('change',e=>{if(e.matches)pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 window.addEventListener('pagehide',pause)
@@ -128,6 +136,7 @@ document.addEventListener('click',e=>{
     case 'select':chosen=characters.find(c=>c.id===btn.dataset.id)!;choose(chosen);break
     case 'board':void board(nick||storage.read('salipeli.nick'));break
     case 'sound':toggle();btn.outerHTML=sound();break
+    case 'fullscreen':toggleFullscreen();break
     case 'help':help();break
     case 'close':close();break
     case 'pause':pause();break

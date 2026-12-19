@@ -17,12 +17,17 @@ const icons={
   pause:'M8 5v14 M16 5v14',menu:'M4 6.5h16 M4 12h16 M4 17.5h16',close:'M5 5l14 14 M19 5 5 19',bolt:'M14 2 4 14h7l-1 8 10-12h-7z',
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 6 0 1 1 16 0',
   lock:'M5 10h14v11H5z M8 10V7a4 4 0 1 1 8 0v3 M12 14v3',
-  eye:'M2 12Q12-3 22 12 12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+  eye:'M2 12Q12-3 22 12 12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  expand:'M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5',shrink:'M9 4v5H4 M15 4v5h5 M9 20v-5H4 M15 20v-5h5'
 }
 export function icon(k:keyof typeof icons){return `<svg class="icon ${k}" aria-hidden="true" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="${k==='pause'?4:k==='menu'?2.8:2.4}" stroke-linecap="round" stroke-linejoin="round" fill="${k==='bolt'||k==='play'?'currentColor':'none'}" d="${icons[k]}"/></svg>`}
 export const ctl=(action:string,k:keyof typeof icons,label:string)=>`<button type="button" class="square" data-do="${action}" title="${label}" aria-label="${label}">${icon(k)}</button>`
 export const sound=()=>ctl('sound',muted()?'muted':'volume',muted()?fi.soundOn:fi.soundOff)
-export const tools=()=>`<nav>${sound()}${ctl('help','help',fi.help)}</nav>`
+const doc=document as Document&{webkitFullscreenEnabled?:boolean;webkitFullscreenElement?:Element|null}
+export const isFullscreen=()=>!!(document.fullscreenElement??doc.webkitFullscreenElement)
+/** Fullscreen toggle; hidden where the browser has no fullscreen for pages (iPhone Safari). */
+export const screenBtn=()=>document.fullscreenEnabled||doc.webkitFullscreenEnabled?ctl('fullscreen',isFullscreen()?'shrink':'expand',isFullscreen()?fi.exitFullscreen:fi.fullscreen):''
+export const tools=()=>`<nav>${sound()}${screenBtn()}${ctl('help','help',fi.help)}</nav>`
 export const boardBtn=`<button type="button" class="boardBtn" data-do="board">${icon('trophy')}${fi.leaderboard}</button>`
 const portraits=new Map<Id,HTMLCanvasElement>()
 export function face(id:Id){if(!portraits.has(id))portraits.set(id,portrait(id));return portraits.get(id)!}

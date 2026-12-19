@@ -39,7 +39,7 @@ try{
     {id:'kalle',x:21,y:13,pose:'press',frame:1,station:'press-1'},
     {id:'phone',x:13,y:12,pose:'phone',frame:1,station:'extension-1'},
     {id:'mirror',x:19,y:7,pose:'flex',frame:2},
-    {id:'pena',x:20,y:8,pose:'twist',frame:1,station:'cable-cross'},
+    {id:'pena',x:20,y:8,pose:'fly',frame:1,station:'cable-cross'},
     {id:'lifter',x:11,y:12,pose:'row',frame:1,station:'cable-low'},
     {id:'fan',x:3,y:3},
     {id:'pena',x:7,y:5,left:true},

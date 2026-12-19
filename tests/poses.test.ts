@@ -78,11 +78,16 @@ describe('machine contact',()=>{
     }
   })
   it('anchors cable ends on the baked pulleys, not in mid-air',()=>{
-    for(const pose of ['row','twist','crunch'])for(const [station,x,y] of [['cable-high',-4,-108],['cable-low',43,-32],['cable-cross',79,-25]] as const){
+    for(const pose of ['row','twist','crunch'])for(const [station,x,y] of [['cable-high',-4,-108],['cable-low',43,-32]] as const){
       const s=stance(pose,station)!
       expect(s.dx+s.cable![0]*(s.left?-1:1)).toBe(x)
       expect(s.dy+s.cable![1]).toBe(y)
     }
+    // The crossover fly pulls from both towers: one handle each side, well above the hands.
+    const s=stance('fly','cable-cross')!,[lx,ly,rx,ry]=s.cable!
+    expect(s.cable).toHaveLength(4)
+    expect(lx).toBeLessThan(-80);expect(rx).toBeGreaterThan(80)
+    expect(Math.max(ly,ry)).toBeLessThan(-40)
   })
 })
 
