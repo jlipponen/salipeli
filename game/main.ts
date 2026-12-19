@@ -85,10 +85,12 @@ window.visualViewport?.addEventListener('resize',resize)
 window.addEventListener('orientationchange',()=>setTimeout(resize,250))
 document.addEventListener('fullscreenchange',()=>requestAnimationFrame(resize))
 new ResizeObserver(()=>resize()).observe(safe)
+const touch=matchMedia('(pointer:coarse)')
 /** Full screen on the first tap (and again after the browser left it): hides the address and navigation bars. */
 function fullscreen(){
   const root=document.documentElement as HTMLElement&{webkitRequestFullscreen?:()=>void}
-  if(document.fullscreenElement||!document.fullscreenEnabled&&!root.webkitRequestFullscreen)return
+  // Phones and tablets only: on a desktop a click should not take over the screen (F11 is there).
+  if(!touch.matches||document.fullscreenElement||!document.fullscreenEnabled&&!root.webkitRequestFullscreen)return
   const done=()=>{(screen.orientation as ScreenOrientation&{lock?:(o:string)=>Promise<void>}).lock?.('landscape').catch(()=>{})}
   if(root.requestFullscreen)root.requestFullscreen({navigationUI:'hide'}).then(done,()=>{})
   else root.webkitRequestFullscreen?.()

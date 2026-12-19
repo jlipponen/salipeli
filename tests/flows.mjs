@@ -200,7 +200,7 @@ const flows={
     // Every machine has a label now and at most eight show, so look at the benches first.
     await t.look(spot('bench-5'));await t.adv(100)
     assert.equal(await t.page.locator('.labels [data-value=bench-5]').getAttribute('class'),'reserved')
-    await t.tap('.labels [data-value=bench-5]')
+    await t.tap('.labels [data-value=bench-5] span')
     let s=await t.S()
     assert.equal(s.path,0);assert.equal(s.target,'')
     let ev=await t.events()
@@ -351,7 +351,7 @@ const flows={
     await t.adv(200);await t.shot('crossing-fine')
     // Frozen: taps on floor and labels are ignored, roar disabled.
     assert(await t.page.locator('#roar').isDisabled())
-    await t.floor({x:5,y:10});await t.page.locator('.labels button:not(.off)').first().tap()
+    await t.floor({x:5,y:10});await t.page.locator('.labels button:not(.off) span').first().tap()
     await t.adv(1500);s=await t.S()
     assert.equal(s.path,0);assert.deepEqual(s.pos,pos)
     await t.until((g,first)=>g.elapsed>=first+2000,1000,first)
@@ -510,7 +510,7 @@ const flows={
     assert(first>0&&dims.slice(first).every(Boolean),'dim only when nearly spent')
     // Collapsed: nothing works, nothing scores.
     assert(await t.page.locator('#roar').isDisabled())
-    await t.page.locator('.labels button:not(.off)').first().tap({timeout:1000}).catch(()=>{})
+    await t.page.locator('.labels button:not(.off) span').first().tap({timeout:1000}).catch(()=>{})
     assert.equal((await t.S()).path,0)
     await t.until(g=>g.finished,2500)
     const r=await t.result();await t.shot('exhausted-result');assert.equal(r.heading.toLowerCase(),'sali suljettu!')
@@ -656,7 +656,7 @@ const flows={
       const claim=await t.g(g=>g.crowd.people.find(v=>v.station==='extension-1')?.id)
       assert.equal(claim,undefined,`a visitor claimed the player's machine after ${i/2} s`)
     }
-    await t.tap('.labels [data-value=extension-1]');await t.until(g=>g.panel.open,1000)
+    await t.tap('.labels [data-value=extension-1] span');await t.until(g=>g.panel.open,1000)
     await t.close()
   },
 
@@ -769,7 +769,7 @@ const flows={
     let me=await t.logical(spot('start'))
     assert(me.x>960||me.y>540,'player off screen after panning')
     assert(await t.page.locator('.labels [data-value=rack-3]').isVisible(),'far station label shown')
-    await t.tap('.labels [data-value=rack-3]')
+    await t.tap('.labels [data-value=rack-3] span')
     let s=await t.S();assert.equal(s.target,'rack-3');assert(!s.cam.free)
     await t.adv(1200)
     s=await t.S();me=await t.g(g=>g.cam.toScreen({x:760+(g.pos.x-g.pos.y)*37.46261,y:170+(g.pos.x+g.pos.y)*17.52461-48}))

@@ -29,11 +29,11 @@ async function start(page, nick, who = 'tuula') {
   await page.locator('.fighter.' + who).tap()
   await page.locator('#login input').fill(nick)
   await page.locator('button[type=submit]').tap()
-  await page.locator('[data-value=press-1]:not(.off)').waitFor()
+  await page.locator('[data-value=shoulderpress]:not(.off)').waitFor()
   await page.waitForTimeout(400)
 }
 async function lift(page) {
-  await page.locator('[data-value=press-1]').tap()
+  await page.locator('[data-value=shoulderpress] span').tap()
   await page.locator('[data-do=lift]').waitFor()
   await tap(page, 'lift')
   await page.waitForSelector('#roar:enabled')

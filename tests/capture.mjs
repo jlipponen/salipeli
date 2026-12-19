@@ -46,7 +46,7 @@ try {
     await page.waitForFunction(()=>window.__gym.crowd.phase(window.__gym.elapsed)==='active',null,{timeout:5000})
     await page.waitForTimeout(400)
     await capture(`w-${tag}-lane-active`)
-    await page.locator('.labels [data-value=rack-3]').tap()
+    await page.locator('.labels [data-value=rack-3] span').tap()
     await page.locator('[data-do=lift]').waitFor({timeout:20000})
     await page.waitForTimeout(700)
     await capture(`w-${tag}-deck`)
@@ -64,7 +64,7 @@ try {
     await page.locator('input').fill('Spurtti')
     const doTap=cmd=>page.locator(`[data-do="${cmd}"]`).tap()
     await page.locator('button[type=submit]').tap()
-    await page.locator('[data-value=press-1]:not(.off)').waitFor()
+    await page.locator('[data-value=shoulderpress]:not(.off)').waitFor()
     await page.waitForTimeout(380)
     await capture('22-training-floor')
     for(const label of await page.locator('.labels button:not(.off) span').all()){
@@ -74,7 +74,7 @@ try {
       })
       if(!clickable)throw Error(`Unreachable station sign: ${await label.innerText()}`)
     }
-    await page.locator('[data-value=press-1]').tap()
+    await page.locator('[data-value=shoulderpress] span').tap()
     await page.locator('[data-do=lift]').waitFor()
     await capture('23-set-options')
     await doTap('roar')
@@ -84,6 +84,8 @@ try {
     await page.waitForSelector('#roar:enabled')
     await doTap('pause')
     await doTap('finish')
+    // One set only: the early-exit coach card (L8) asks first.
+    if(await page.locator('[data-do=quit]').waitFor({timeout:1500}).then(()=>true,()=>false))await doTap('quit')
     await page.locator('.recap').waitFor()
     await capture('25-result')
     await doTap('board')
@@ -106,6 +108,7 @@ try {
     await page.setViewportSize({width:812,height:375})
     await page.locator('.pauseActions').waitFor()
     await doTap('finish')
+    if(await page.locator('[data-do=quit]').waitFor({timeout:1500}).then(()=>true,()=>false))await doTap('quit')
     await doTap('again')
     await page.setViewportSize({width:960,height:540})
     await page.locator('.fighter.make').tap()

@@ -110,7 +110,7 @@ async function open(viewport={width:960,height:540}){
   t.walkTo=async name=>{
     const sel=`.labels [data-value="${name}"]`
     if(!await page.locator(sel).isVisible()){await t.look(spot(name));await t.adv(100)}
-    if(await page.locator(sel).isVisible()){await t.tap(sel);return}
+    if(await page.locator(sel).isVisible()){await t.tap(sel+' span');return}
     const s=await t.client(await t.g((g,w)=>g.cam.toScreen({x:w.x,y:w.y-14}),world(spot(name))))
     await page.mouse.click(s.x,s.y)
   }
