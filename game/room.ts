@@ -126,7 +126,8 @@ const stances:Record<string,Table>={
   'rack:cage:n':{squat:T(0,.6,{left:true,depth:KY*.6})},
   'rack:stand:s':{squat:T(.5,-.15,{left:true})},
   // The deck height itself is added by Stage (a body steps up onto the platform over the last tile).
-  'platform:e':{snatch:T(-.15,0,{left:false}),jerk:T(-.15,0,{left:false}),deadlift:T(-.15,0,{left:false}),'*':T(-.15,0,{})},
+  // Bars rest mid-platform: the lifter stands just behind the bar, 1.87 tiles in from the lane spot at the east edge.
+  'platform:e':{snatch:T(-1.87,0,{left:false}),jerk:T(-1.87,0,{left:false}),deadlift:T(-1.87,0,{left:false}),'*':T(-1.87,0,{})},
   // Flipped to face the camera (owner, 19 Dec): the high pulley's user stands north of the stack, facing it.
   'cable:high:n':{row:T(0,-.4,{left:true,depth:over}),twist:T(0,-.4,{left:true,depth:over}),crunch:T(0,-.4,{left:true,depth:over})},
   'hack:s':{hack:T(0,.05,{left:true,depth:over},8)},

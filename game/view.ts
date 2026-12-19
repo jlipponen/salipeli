@@ -25,8 +25,16 @@ export const ctl=(action:string,k:keyof typeof icons,label:string)=>`<button typ
 export const sound=()=>ctl('sound',muted()?'muted':'volume',muted()?fi.soundOn:fi.soundOff)
 const doc=document as Document&{webkitFullscreenEnabled?:boolean;webkitFullscreenElement?:Element|null}
 export const isFullscreen=()=>!!(document.fullscreenElement??doc.webkitFullscreenElement)
-/** Fullscreen toggle; hidden where the browser has no fullscreen for pages (iPhone Safari). */
-export const screenBtn=()=>document.fullscreenEnabled||doc.webkitFullscreenEnabled?ctl('fullscreen',isFullscreen()?'shrink':'expand',isFullscreen()?fi.exitFullscreen:fi.fullscreen):''
+export const canFullscreen=()=>!!(document.fullscreenEnabled||doc.webkitFullscreenEnabled)
+/** Running from the Home Screen: already full screen, no browser toolbars. */
+export const standalone=()=>!!(navigator as Navigator&{standalone?:boolean}).standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches
+const iOS=/iPhone|iPod|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+/** Fullscreen toggle. iPhone Safari has no page fullscreen: there the button explains the Home Screen way. */
+export const screenBtn=()=>canFullscreen()||iOS&&!standalone()?ctl('fullscreen',isFullscreen()?'shrink':'expand',isFullscreen()?fi.exitFullscreen:fi.fullscreen):''
+export function fullscreenHelp(){
+  const [intro,...steps]=fi.fullscreenHelp
+  overlay(fi.fullscreen,`<p>${intro}</p><ol class="steps">${steps.map(s=>`<li>${s}</li>`).join('')}</ol>`)
+}
 export const tools=()=>`<nav>${sound()}${screenBtn()}${ctl('help','help',fi.help)}</nav>`
 export const boardBtn=`<button type="button" class="boardBtn" data-do="board">${icon('trophy')}${fi.leaderboard}</button>`
 const portraits=new Map<Id,HTMLCanvasElement>()
@@ -53,7 +61,7 @@ export function menu(c:Character){
   ui.innerHTML=`${boardBtn}${tools()}<div class="logo"></div><h1 class="choose">${fi.choose}</h1>
     <div class="roster">${characters.map(({id})=>`<button class="fighter ${id}" data-do="select" data-id="${id}" aria-label="${fi.names[id]}"><span class="rays"></span><span class="name">${fi.names[id]}</span><b>✓</b></button>`).join('')}</div>
     <div id="profile" aria-live="polite"></div>
-    <form id="login" autocomplete="off"><label>${icon('user')}<input aria-label="${fi.nick}" maxlength="12" placeholder="${fi.optionalNick}" autocapitalize="words" spellcheck="false" enterkeyhint="go"></label><button class="primary" type="submit">${fi.start} ${icon('play')}</button><small>${fi.privacy}</small></form>`
+    <form id="login" autocomplete="off"><label>${icon('user')}<input aria-label="${fi.nick}" maxlength="12" placeholder="${fi.nick}" autocapitalize="words" spellcheck="false" enterkeyhint="go"></label><button class="primary" type="submit">${fi.start} ${icon('play')}</button><small>${fi.privacy}</small></form>`
   $('.logo').append(title)
   for(const {id} of characters)$('.fighter.'+id).append(face(id))
   $<HTMLInputElement>('#login input').value=storage.read('salipeli.nick')
@@ -81,10 +89,10 @@ export function result(c:Character,nick:string,r:Result,roasted=false){
   document.body.className='result'
   const tier=[250,750,1750,3000].filter(n=>r.score>=n).length
   const title=roasted?fi.roast.short:fi.titles[tier]
-  ui.innerHTML=`${boardBtn}${tools()}<h1 class="finish">${r.energy<=0?fi.exhausted:fi.done}</h1>
+  ui.innerHTML=`${boardBtn}${tools()}<h1 class="finish">${r.exhausted?fi.exhausted:fi.done}</h1>
     <section class="recap"><div class="award"><div class="medal ${c.id}"></div><h2>${title}</h2><span>“${roasted?fi.roast.shortCoach:fi.coach[tier]}”</span></div>
     <div class="breakdown"><h3>${text(nick)}</h3>
-    ${[[fi.sets,number(r.points)],[fi.dream+(r.unbalanced?` (${fi.imbalance})`:''),'× '+number(r.multiplier)],[fi.show,number(r.show)],[fi.fines,number(-Math.abs(r.fines)||0)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('')}
+    ${[[fi.sets,number(r.points)],[fi.dream+(r.unbalanced?` (${fi.imbalance})`:''),'× '+number(r.multiplier)],[fi.show,number(r.show)],[fi.fines,number(-Math.abs(r.fines)||0)],...(r.lost?[[fi.exhaustion,number(-Math.round(r.lost))]]:[])].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('')}
     <div class="total">${fi.score}<b>${number(r.score)}</b></div></div></section>
     <div class="ranking">${fi.loading}</div><div class="actions"><button data-do="share">${fi.share}</button><button class="primary" data-do="again">${fi.again} ${icon('play')}</button></div>`
   $('.medal').append(face(c.id))

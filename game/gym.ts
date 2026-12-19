@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { boardAt, whiteboards } from './whiteboards'
 import './gym.css'
 import type { Character, Action, Result, Lift } from '../shared/types'
-import { maxKg, mulberry32, reach, replay, risk } from '../shared/scoring'
+import { maxKg, mulberry32, replay, risk } from '../shared/scoring'
 import b from '../shared/balance.json'
 import fi from './fi.json'
 import { $, ui } from './view'
@@ -42,7 +42,8 @@ export class Workout extends Phaser.Scene {
   private target=''
   private place=''
   private left=false
-  private active?:{lift:Lift;audience:Visitor[];rep:number}
+  /** `failAt`: when a failing set gives out (ms into the set); `failed` once it has. */
+  private active?:{lift:Lift;audience:Visitor[];rep:number;failAt:number;failed:boolean}
   private collapsed=0
   private frozen=0
   private crossed=-Infinity
@@ -126,7 +127,8 @@ export class Workout extends Phaser.Scene {
     if(this.busy||this.elapsed<this.frozen)return
     if(cmd==='station'){this.go(spot(v),v);return}
     if(cmd==='roar'){
-      this.apply({kind:'roar',at:this.elapsed})
+      if(this.state.roars>=b.maxRoars)return
+      this.apply({kind:'roar',at:this.elapsed});this.lockControls()
       if(this.collapsed)return
       const count=this.log.filter(a=>a.kind==='roar').length
       this.art.shake();fx('roar');this.gesture('roar',920)
@@ -141,14 +143,16 @@ export class Workout extends Phaser.Scene {
       const audience=kg>=maxKg(this.c,e)*b.showLoad?viewers:[]
       const success=this.rnd()>=risk(this.c,e,kg,reps,this.state.energy,this.state.boost)
       const lift:Lift={kind:'lift',at:this.elapsed,kg,reps,exercise:e.id,success,viewers:audience.length}
-      this.active={lift,audience,rep:0}
+      // A failing set gives out at a random moment after the first half-rep, not at the end.
+      const failAt=success?Infinity:b.repMs*(.5+this.rnd()*(reps-.5))
+      this.active={lift,audience,rep:0,failAt,failed:false}
       this.panel.close();this.gesture(e.id,0);ui.classList.add('performing')
       this.comboUntil=0;$('#cue').textContent=moveTitle(e);this.lockControls();return
     }
     this.panel.change(cmd,v);this.refresh()
   }
   private lockControls(){
-    $<HTMLButtonElement>('#roar').disabled=this.busy||this.elapsed<this.frozen
+    $<HTMLButtonElement>('#roar').disabled=this.busy||this.elapsed<this.frozen||this.state.roars>=b.maxRoars
   }
   private gesture(pose:string,ms:number){this.pose=pose;this.poseUntil=this.elapsed+ms}
   private combo(msg:string){$('#combo').textContent=msg;this.comboUntil=this.elapsed+2200}
@@ -167,35 +171,50 @@ export class Workout extends Phaser.Scene {
   private drain(now:number){
     if(this.active||this.collapsed)return
     this.state=replay(this.c,this.log,now)
-    if(!this.state.energy){score(this.state);this.collapse();return}
+    if(!this.state.energy){
+      // Log the moment the tank ran dry, so the server applies the same exhaustion penalty (and the loss pops).
+      this.apply({kind:'out',at:now});return
+    }
     if(now-this.shown>=500){this.shown=now;score(this.state);if(this.panel.open)this.refresh()}
   }
   private tickLift(){
     const current=this.active!,{lift,audience}=current
-    const rep=Math.floor((this.elapsed-lift.at)/b.repMs)+1
+    const into=this.elapsed-lift.at,rep=Math.floor(into/b.repMs)+1
+    if(!current.failed&&into>=current.failAt){
+      // The athlete gives out mid-set and stays down while the set's time runs out.
+      current.failed=true;this.outcome(current)
+      // An exhausting miss still lasts its logged time: the server only accepts finished sets.
+      if(this.collapsed){this.collapsed=Math.max(this.collapsed,lift.at+lift.reps*b.repMs+400);this.active=undefined;return}
+    }
     if(rep<=lift.reps){
-      if(rep!==current.rep){
+      if(rep!==current.rep&&!current.failed){
         current.rep=rep;fx('rep')
         $('#cue').textContent=`${moveTitle(this.panel.exercise)}　${load(this.panel.exercise,lift.kg)}　${rep} / ${lift.reps}`
       }
       return
     }
-    this.active=undefined;this.apply(lift)
+    this.active=undefined
+    if(!current.failed)this.outcome(current)
     $('#cue').textContent='';ui.classList.remove('performing')
+    if(!lift.success&&!this.collapsed)this.drop()
+    this.place='';this.lockControls()
+  }
+  /** Score the set and react: at the end of a good set, at the moment of failure for a bad one. */
+  private outcome({lift,audience}:{lift:Lift;audience:Visitor[]}){
+    this.apply(lift)
+    $('#cue').textContent=''
     const ok=lift.success
     this.streak=ok?this.streak+1:0
-    this.gesture(ok?'flex':'down',1100);fx(ok?'good':'fail')
+    this.gesture(ok?'flex':'down',1100+Math.max(0,lift.at+lift.reps*b.repMs-this.elapsed));fx(ok?'good':'fail')
     const lines=ok?fi.success:fi.fail
     const line=lines[Math.floor(this.rnd()*lines.length)]
-    this.art.say(this.c.id,this.pos,!ok&&reach(this.c,this.panel.exercise)==='unbendable'?fi.unbendable:line,ok?'#87ffee':'#ff98a6',25)
+    this.art.say(this.c.id,this.pos,line,ok?'#87ffee':'#ff98a6',25)
     for(const [i,v] of audience.entries()){
       v.attention=this.elapsed+16000
       this.art.speak(v.id,v.pos,(ok?fi.cheer:fi.laugh)[i%3])
     }
     if(this.streak>1)this.combo(`${this.streak} ${fi.streak}`)
     if(Object.values(this.state.coverage).every(n=>n>=1))this.combo(fi.all)
-    if(!ok&&!this.collapsed)this.drop()
-    this.place='';this.lockControls()
   }
   private drop(){
     // Roll towards the middle of the screen.
@@ -264,7 +283,7 @@ export class Workout extends Phaser.Scene {
     const fidget=this.fidget.update(now,still)
     if(!seen(this.pos)){this.art.hide(this.c.id,true);return}
     const energy=this.state.energy,share=energy/b.maxEnergy,fatigue=share>.6?0:share>=.35?1:share>=.15?2:3
-    const pose=this.collapsed?'down':this.active?.lift.exercise??(this.frozen?'idle':this.path.length?'walk':this.poseUntil>now?this.pose:fidget||'idle')
+    const pose=this.collapsed||this.active?.failed?'down':this.active?.lift.exercise??(this.frozen?'idle':this.path.length?'walk':this.poseUntil>now?this.pose:fidget||'idle')
     const f=this.active?frame(now-this.active.lift.at,b.repMs):frame(now,pose==='walk'?510:1100)
     this.art.person(this.c.id,this.pos,pose,f,this.left,this.place,now,fatigue,Math.max(0,(this.state.expires-now)/b.boostMs),true)
   }

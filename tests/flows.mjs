@@ -183,10 +183,11 @@ async function checkBreakdown(t,id){
   assert.equal(values[1],plain('× '+fiNumber(expected.multiplier)),'multiplier')
   assert.equal(values[2],plain(fiNumber(expected.show)),'show')
   assert.equal(values[3],plain(fiNumber(-Math.abs(expected.fines)||0)),'fines')
-  assert.equal(values[4],plain(fiNumber(expected.score)),'total')
+  if(expected.lost)assert.equal(values[4],plain(fiNumber(-Math.round(expected.lost))),'exhaustion')
+  assert.equal(values.at(-1),plain(fiNumber(expected.score)),'total')
   // Every scoring event pops exactly once, and the pops add up to the total.
   const {pops}=await t.events()
-  assert.equal(pops.length,log.filter(a=>['lift','cross','plate'].includes(a.kind)).length,'one pop per scoring event')
+  assert.equal(pops.length,log.filter(a=>['lift','cross','plate'].includes(a.kind)).length+(expected.lost&&log.at(-1).kind!=='lift'?1:0),'one pop per scoring event')
   assert.equal(pops.reduce((sum,p)=>sum+p.d,0),expected.score,'pops sum to the total')
   return {expected,log}
 }
@@ -195,9 +196,12 @@ const lane2=zone('platform-2')
 const flows={
   async mobileFloor(){
     const t=await open({width:844,height:390})
-    await t.start('tuula','')
-    assert.match(await t.page.evaluate(()=>localStorage.getItem('salipeli.nick')),/^Vieras\d+$/)
-    assert.equal(await t.page.locator('input:focus').count(),0)
+    // A nickname is required: an empty one asks for it instead of starting.
+    await t.page.locator('.fighter.tuula').tap();await t.page.locator('button[type=submit]').tap()
+    assert.equal(await t.page.locator('#notice').innerText(),'Valitse nimimerkki ennen treeniä.')
+    assert.equal(await t.page.locator('#login input:focus').count(),1)
+    assert.equal(await t.page.locator('.playing').count(),0)
+    await t.start('tuula')
     const canvas=await t.page.locator('#world canvas').boundingBox()
     assert(Math.abs(canvas.width-844)<1&&Math.abs(canvas.height-390)<1)
     const goal={x:25,y:9},p=await t.screen(goal)
@@ -253,10 +257,11 @@ const flows={
     await t.close()
   },
 
+  // Every move is selectable for everyone; mobility only shows in the odds.
   async lockedMoves(){
     const t=await open()
     const at={rack:'rack-1',bench:'bench-5',platform:'platform-2',press:'press-1',dumbbells:'dumbbells-2',cable:'cable-low',crossover:'cable-cross',extension:'extension-1'}
-    const rank=['open','stiff','unbendable','locked']
+    const rank=['open','stiff','unbendable']
     for(const c of chars){
       if(c!==chars[0]){await t.tap('[data-do=pause]');await t.finish();await t.tap('[data-do=again]')}
       await t.start(c.id);await t.quiet()
@@ -265,19 +270,16 @@ const flows={
         const moves=exercises.filter(e=>e.station===station)
         for(const e of moves){
           const btn=t.page.locator(`[data-do=exercise][data-value=${e.id}]`), r=reach(c,e), text=await btn.innerText()
-          // Deadlift, squat, snatch and jerk are selectable for everyone; the rest keep the lock rule.
-          if(['deadlift','squat','snatch','jerk'].includes(e.id))assert.notEqual(r,'locked',`${c.id} ${e.id} available`)
-          assert.equal(r,c.L>=e.mobility?'open':e.stiff==='risk'?'stiff':e.stiff==='fail'?'unbendable':'locked')
-          assert.equal(await btn.isDisabled(),r==='locked',`${c.id} ${e.id} lock`)
-          assert.equal(text.includes(`Liikkuvuus ei riitä (${e.mobility})`),r==='locked',`${c.id} ${e.id} lock text`)
-          assert.equal(text.includes('jäykkä'),r==='stiff'||r==='unbendable',`${c.id} ${e.id} stiff hint`)
+          assert.equal(r,c.L>=e.mobility?'open':e.stiff==='fail'?'unbendable':'stiff')
+          assert.equal(await btn.isDisabled(),false,`${c.id} ${e.id} selectable`)
+          assert(!/jäykkä|Liikkuvuus ei riitä/.test(text),`${c.id} ${e.id} no stiffness text`)
         }
         const best=moves.reduce((x,e)=>rank.indexOf(reach(c,e))<rank.indexOf(reach(c,x))?e:x)
         const pressed=await t.page.locator('[data-do=exercise][aria-pressed=true]').getAttribute('data-value')
         assert.equal(pressed,best.id,`${c.id} default at ${station}`)
-        assert.equal(await t.page.locator('[data-do=lift]').isDisabled(),reach(c,best)==='locked',`${c.id} lift at ${station}`)
+        assert.equal(await t.page.locator('[data-do=lift]').isDisabled(),false,`${c.id} lift at ${station}`)
         // The displayed risk must match the shared calculation.
-        for(const e of moves.filter(e=>reach(c,e)!=='locked')){
+        for(const e of moves){
           await t.set({move:e.id})
           const {kg,reps,state}=await t.g(g=>({kg:g.panel.kg,reps:g.panel.reps,state:g.state}))
           assert.equal(await t.page.locator('#risk').innerText(),`Riski ${fiNumber(risk(c,e,kg,reps,state.energy,state.boost)*100)} %`,`${c.id} ${e.id} risk`)
@@ -289,52 +291,53 @@ const flows={
     await t.close()
   },
 
-  // Failed technical lifts still have a specific mobility reaction.
+  // A failing set gives out mid-set: it scores and reacts then, and the athlete stays down until the set's time is up.
   async unbendable(){
     const t=await open();await t.start('make');await t.quiet();await t.outcome(false)
-    const make=character('make')
     for(const move of ['snatch','jerk']){
       await t.until(g=>!g.busy&&g.elapsed>=g.frozen,10000)
       await t.station('platform-2')
-      await t.lift({move,preset:90,reps:2})
-      const s=await t.S(), lift=s.log.filter(a=>a.kind==='lift').at(-1)
-      assert.equal(lift.exercise,move);assert.equal(lift.success,false)
+      await t.set({move,preset:90,reps:8})
+      await t.tap('[data-do=lift]')
+      await t.until((g,move)=>g.log.some(a=>a.kind==='lift'&&a.exercise===move&&!a.success&&a.at>=g.elapsed-8*500),10000,move)
+      const s=await t.g(g=>({elapsed:g.elapsed,lift:g.log.filter(a=>a.kind==='lift').at(-1),busy:g.busy,failed:g.active?.failed}))
+      assert(s.elapsed<s.lift.at+8*b.repMs,`${move} failed before the end of the set`)
+      assert(s.busy&&s.failed,'still busy and down')
       const said=(await t.events()).said.filter(e=>e.id==='make').at(-1)
-      assert.equal(said.msg,'En mä taivu tähän!')
-      assert.equal(reach(make,exercises.find(e=>e.id===move)),'unbendable')
+      assert.notEqual(said.msg,'En mä taivu tähän!')
+      await t.until(g=>!g.active,10000)
+      assert((await t.g(g=>g.elapsed))>=s.lift.at+8*b.repMs,'controls return when the set time is up')
     }
-    // Deadlift is stiff for Make but can still succeed.
-    await t.until(g=>!g.busy,10000)
-    await t.outcome(true);await t.station('platform-2');await t.lift({move:'deadlift',preset:50,reps:2})
-    assert.equal((await t.S()).log.filter(a=>a.kind==='lift').at(-1).success,true)
-    assert.notEqual((await t.events()).said.filter(e=>e.id==='make').at(-1).msg,'En mä taivu tähän!')
     await t.tap('[data-do=pause]');await t.finish()
     const {log}=await checkBreakdown(t,'make')
-    assert.equal(log.filter(a=>a.kind==='lift').length,3)
+    assert.equal(log.filter(a=>a.kind==='lift').length,2)
     await t.close()
   },
 
   async movesAndPresets(){
     const t=await open();await t.start('jonna');await t.quiet()
     const c=character('jonna'),[curl,raise]=['curl','raise'].map(id=>exercises.find(e=>e.id===id))
-    const max=e=>Math.floor(b.maxLoad*maxKg(c,e)/b.kgStep)*b.kgStep
-    const preset=(e,n)=>presetKg(c,e,n)
+    const preset=(e,n)=>presetKg(c,e,n), start=100*b.startLoad
     const kg=()=>t.g(g=>g.panel.kg), reps=async()=>Number(await t.page.locator('#reps').innerText())
     await t.station('dumbbells-2')
-    // No % presets on the compact deck; the first visit starts at 75 % of Wmax.
+    // No % presets on the compact deck; the first visit starts at startLoad of capacity.
     assert.equal(await t.page.locator('[data-do=preset]').count(),0)
-    assert.equal(await kg(),preset(curl,75));assert.equal(await reps(),8)
+    assert.equal(await kg(),preset(curl,start));assert.equal(await reps(),8)
     await t.set({preset:90,reps:11});assert.equal(await kg(),preset(curl,90))
-    // Bounds disable their buttons.
-    await t.set({kg:max(curl)});assert(await t.page.locator('[data-do=kg][data-value="1"]').isDisabled())
-    await t.set({kg:b.kgStep});assert(await t.page.locator('[data-do=kg][data-value="-1"]').isDisabled())
+    // Jumps of 5 and 10 kg; weight is only bounded by an empty bar (and a far sanity limit).
+    const before=await kg()
+    await t.tap('.step.kg [data-value="4"]');assert.equal(await kg(),before+4*b.kgStep)
+    await t.tap('.step.kg [data-value="-2"]');assert.equal(await kg(),before+2*b.kgStep)
+    await t.set({kg:0})
+    for(const v of ['-1','-2','-4'])assert(await t.page.locator(`.step.kg [data-value="${v}"]`).isDisabled())
+    assert(!await t.page.locator('.step.kg [data-value="4"]').isDisabled())
     await t.set({preset:90})
     await t.set({reps:15});assert(await t.page.locator('[data-do=reps][data-value="1"]').isDisabled())
     await t.set({reps:1});assert(await t.page.locator('[data-do=reps][data-value="-1"]').isDisabled())
     await t.set({reps:11})
     await t.set({move:'raise'})
-    assert.equal(await kg(),preset(raise,75));assert.equal(await reps(),8)
-    await t.set({kg:preset(raise,75)+b.kgStep,reps:5})
+    assert.equal(await kg(),preset(raise,start));assert.equal(await reps(),8)
+    await t.set({kg:preset(raise,start)+b.kgStep,reps:5})
     await t.set({move:'curl'})
     assert.equal(await kg(),preset(curl,90));assert.equal(await reps(),11)
     // Memory survives closing the deck, walking away, and the other rack of the same kind.
@@ -342,7 +345,7 @@ const flows={
     // The flat bench beside the rack is a station too now and its label covers the rack's tap point: send the walk directly.
     await t.g(g=>g.command('station','dumbbells-1'));await t.until(g=>g.panel.open==='dumbbells-1',20000)
     assert.equal(await kg(),preset(curl,90));assert.equal(await reps(),11)
-    await t.set({move:'raise'});assert.equal(await kg(),preset(raise,75)+b.kgStep);assert.equal(await reps(),5)
+    await t.set({move:'raise'});assert.equal(await kg(),preset(raise,start)+b.kgStep);assert.equal(await reps(),5)
     await t.outcome(true);await t.lift({move:'curl'})
     const lift=(await t.S()).log.at(-1)
     assert.deepEqual([lift.exercise,lift.kg,lift.reps],['curl',preset(curl,90),11])
@@ -501,6 +504,9 @@ const flows={
     const last=s.log.at(-1).at
     await t.until((g,last)=>g.elapsed>last+180000,130000,last)
     await t.tap('#roar');assert.equal(await boost(),1)
+    // Three roars per workout: the button counts down and then stays off.
+    assert.equal(await t.page.locator('#roar .left').innerText(),'0/3')
+    await t.until(g=>!g.busy,3000);assert(await t.page.locator('#roar').isDisabled(),'no roars left')
     // The next set uses and clears the boost; roar is locked while lifting.
     await t.station('press-1');await t.outcome(true)
     await t.tap('[data-do=lift]');assert(await t.page.locator('#roar').isDisabled())
@@ -534,7 +540,7 @@ const flows={
     await t.page.locator('.labels button:not(.off) span').first().tap({timeout:1000}).catch(()=>{})
     assert.equal((await t.S()).path,0)
     await t.until(g=>g.finished,2500)
-    const r=await t.result();await t.shot('exhausted-result');assert.equal(r.heading.toLowerCase(),'sali suljettu!')
+    const r=await t.result();await t.shot('exhausted-result');assert.equal(r.heading.toLowerCase(),'voima loppui ja treeni päättyi!')
     await t.adv(10000)
     const ev=await t.events();assert.equal(ev.done.length,1)
     const log=ev.done[0].log;assert.equal(log.at(-1).kind,'lift')
@@ -557,7 +563,7 @@ const flows={
     if(left>10){await t.station('bench-1');await t.lift({kg,reps:Math.max(1,Math.ceil((left-10)/perRep))})}
     const e=(await t.S()).state.energy
     assert(e>5&&e<=10,`energy ${e} before the roars`)
-    await t.floor({x:3,y:11});await t.until(g=>!g.path.length)
+    await t.floor({x:4,y:11});await t.until(g=>!g.path.length)
     await t.tap('#roar')
     await t.lane('platform-2')
     await t.until(g=>g.crowd.phase(g.elapsed)==='warning',30000)

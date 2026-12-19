@@ -12,21 +12,25 @@ direction and rules.
 
 ## Play
 
-1. Choose one of five athletes. Enter a nickname or leave it blank to start as a guest.
+1. Choose one of five athletes and enter a nickname (required).
 2. Tap a station or the floor to move; select an exercise, weight and repetitions
    when you reach a station. The camera can also be dragged or moved using area
    buttons.
-3. Balance the four muscle groups, use the **Rähise** boost carefully, and
-   consider the risk of lifting heavy in front of spectators.
-4. Finish from the pause menu or continue until exhausted. View your result,
-   leaderboard position and shareable result card.
+3. Balance the four muscle groups, use the **Rähise** boost carefully (three
+   times per workout), and consider the risk of lifting heavy in front of spectators.
+4. Finish from the pause menu before your energy runs out: running dry ends the
+   workout and costs a quarter of the score. View your result, leaderboard
+   position and shareable result card.
 
 Energy is hidden and does not recover during a workout. Other gym-goers use
 equipment, react to lifts and may penalize you for crossing in front of them.
 Desktop browsers can use a mouse in place of touch.
 
-Every increase in weight, resistance or repetitions raises the displayed risk
-of failure. Low mobility makes technical lifts especially difficult. Tap
+Any weight can be chosen, in 2.5, 5 or 10 kg steps. Trivially light sets never
+fail and absurd ones always do; in between, every extra kilogram and rep raises
+the displayed risk, reps clearly and small weight steps only a little. Low
+mobility only raises the odds, most on technical lifts. A failing set gives out
+at a random moment during the set. Tap
 **Nostolava** to see the platform, then tap the left board for the leaderboard
 or the right one for both Herwannan Hauiskääntö record sheets.
 

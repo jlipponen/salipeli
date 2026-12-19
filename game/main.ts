@@ -2,7 +2,7 @@ import './style.css'
 import fi from './fi.json'
 import { characters, type Character, type Action, type Result } from '../shared/types'
 import { validNick } from '../shared/nick'
-import { $, ui, modal, menu, choose, toast, board, overlay, help, background, result, shareCard, share, sound, number, roastCard, isFullscreen, screenBtn } from './view'
+import { $, ui, modal, menu, choose, toast, board, overlay, help, background, result, shareCard, share, sound, number, roastCard, isFullscreen, screenBtn, canFullscreen, fullscreenHelp, standalone } from './view'
 import { storage, begin, record } from './board'
 import { fx, music, toggle, unlock } from './audio'
 import { enter, type Workout } from './gym'
@@ -63,7 +63,7 @@ function complete(r:Result,sets:Action[],duration:number){
   if(!gym)return
   const run=gym;gym=undefined;run.stop();music(true);fx('finish');void lock?.release();lock=undefined
   modal.replaceChildren();toast('')
-  const title=result(chosen,nick,r,sets.filter(a=>a.kind==='lift').length===1&&r.energy>0), target=$('.ranking')
+  const title=result(chosen,nick,r,sets.filter(a=>a.kind==='lift').length===1&&!r.exhausted), target=$('.ranking')
   card=shareCard(chosen.id,nick,title,r.score)
   if(!sets.some(a=>a.kind==='lift')){target.textContent=fi.noSets;return}
   void record({nick,charId:chosen.id,score:r.score,sets,token,version:1},duration).then(({best,rank,label,note})=>{
@@ -74,8 +74,9 @@ async function start(){
   if(starting||gym)return
   const input=$<HTMLInputElement>('#login input')
   nick=input.value.normalize('NFC').trim()
-  if(!nick)nick=fi.guest+crypto.getRandomValues(new Uint32Array(1))[0]%1000000
-  if(!validNick(nick)){toast(fi.invalid,3500);return}
+  // A nickname is required; focusing the field brings up the keyboard so the player can type one.
+  if(!nick){toast(fi.nickRequired,3500);input.focus();return}
+  if(!validNick(nick)){toast(fi.invalid,3500);input.focus();return}
   starting=true;input.blur();fullscreen();storage.put('salipeli.nick',nick);storage.put('salipeli.id',chosen.id)
   toast('');fx('start');overlay(fi.loading,'','starting')
   try{
@@ -106,7 +107,8 @@ function fullscreen(force=false){
 }
 function toggleFullscreen(){
   const d=document as Document&{webkitExitFullscreen?:()=>void}
-  if(!isFullscreen())fullscreen(true)
+  if(!canFullscreen()){if(gym){gym.paused=true;music(false)}fullscreenHelp()}
+  else if(!isFullscreen())fullscreen(true)
   else if(document.exitFullscreen)void document.exitFullscreen().catch(()=>{})
   else d.webkitExitFullscreen?.()
 }
@@ -150,7 +152,6 @@ document.addEventListener('click',e=>{
 resize();background();menu(chosen)
 // iPhone Safari cannot hide its toolbars from a web page; a Home Screen launch runs the game full screen.
 const iPhone=/iPhone|iPod/.test(navigator.userAgent)
-const standalone=(navigator as Navigator&{standalone?:boolean}).standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches
 const tips=Number(storage.read('salipeli.installTips'))||0
-if(iPhone&&!standalone&&tips<3){storage.put('salipeli.installTips',String(tips+1));setTimeout(()=>toast(fi.installTip,9000),1200)}
+if(iPhone&&!standalone()&&tips<3){storage.put('salipeli.installTips',String(tips+1));setTimeout(()=>toast(fi.installTip,9000),1200)}
 addEventListener('load',()=>setTimeout(prefetchRoom,500),{once:true})

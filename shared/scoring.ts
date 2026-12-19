@@ -8,43 +8,57 @@ const byId = new Map(exercises.map(e => [e.id, e]))
 // Smaller than any gameplay increment; absorb binary drift at zero and half-point ties.
 const tolerance = 1e-9
 
+/** Capacity: about an even chance for a single (before technique and fatigue). */
 export function maxKg(c: Character, e: Exercise): number {
-  const bonus = e.id === 'squat' ? Math.max(0, c.V - 5) * b.squatBonusPerPointAboveFive : 0
-  return e.base * (b.baseStrength + b.strengthPerPoint * c.V + bonus)
+  // Raw strength above average shows most on the big barbell lifts (`power`).
+  return e.base * (b.baseStrength + b.strengthPerPoint * c.V + Math.max(0, c.V - 5) * (e.power ?? 0))
 }
 
 /**
- * How flexibility meets an exercise: 'open' (L ≥ mobility), 'stiff' (short, extra risk),
- * 'unbendable' (severe mobility penalty) or 'locked' (short, not selectable).
+ * How flexibility meets an exercise: 'open' (L ≥ mobility), 'stiff' (short: more strain per missing point) or
+ * 'unbendable' (technical lifts: a larger penalty above the technique bar). Every move is always selectable.
  */
-export type Reach = 'open' | 'stiff' | 'unbendable' | 'locked'
+export type Reach = 'open' | 'stiff' | 'unbendable'
 export function reach(c: Character, e: Exercise): Reach {
   if (c.L >= e.mobility) return 'open'
-  return e.stiff === 'risk' ? 'stiff' : e.stiff === 'fail' ? 'unbendable' : 'locked'
+  return e.stiff === 'fail' ? 'unbendable' : 'stiff'
 }
 
-export function risk(c: Character, e: Exercise, kg: number, reps: number, energy: number, boost: number): number {
-  const load = kg / maxKg(c, e)
-  // Technical lifts (snatch, jerk) only punish stiffness above a technique bar: 25 kg is doable for everyone,
-  // and the full mobility penalty and risk floor return by twice that.
-  const severity = e.stiff === 'fail' ? Math.min(1, Math.max(0, kg / b.techniqueBarKg - 1)) : 1
-  const technique = b.skillRisk * (b.maxSkill - c.T) / (b.maxSkill - 1)
-    + (c.L === e.mobility ? b.mobilityRisk : 0)
-    + Math.max(0, e.mobility - c.L) * b.stiffRisk * severity
-  // Short, light squat and Olympic-lift sets expose less of the lifter's technique and mobility penalty.
-  const exposure = e.id === 'squat' || e.stiff === 'fail' ? Math.min(1, load * (0.5 + reps / b.safeReps)) : 1
-  const chance = technique * exposure
-    + Math.min(0, load - b.safeLoad) * b.warmupRisk
-    + Math.max(0, load - b.safeLoad) * b.overloadRisk
-    + Math.max(0, b.fatigueAt - energy / b.maxEnergy) * b.fatigueRisk
-    + (reps - b.safeReps) * b.repRisk
-    - b.boostRiskReduction * boost
-  // Sloping bounds keep both controls meaningful even for boosted or exhausted athletes.
-  const effort = load * b.warmupRisk + (reps - 1) * b.repRisk
-  const peak = b.maxLoad * b.warmupRisk + (b.maxReps - 1) * b.repRisk
-  const floor = reach(c, e) === 'unbendable' ? b.riskFloor + (b.stiffFloor - b.riskFloor) * severity : b.riskFloor
-  return Math.min(b.riskCeiling - (peak - effort) / 2, Math.max(floor + effort / 2, chance))
+/**
+ * How hard a set is: relative load × a reps factor × technique, mobility and fatigue (boost eases it).
+ * 1 ≈ a single at capacity for an average lifter.
+ */
+export function strain(c: Character, e: Exercise, kg: number, reps: number, energy: number, boost: number): number {
+  // Olympic lifts: most of the technique bar does not count, so 25 kg is doable for everyone;
+  // stiffness only bites above the bar and fully by twice its weight.
+  const olympic = e.stiff === 'fail'
+  const counted = olympic ? kg - b.barShare * Math.min(kg, b.techniqueBarKg) : kg
+  const severity = olympic ? Math.min(1, Math.max(0, kg / b.techniqueBarKg - 1)) : 1
+  const missing = Math.max(0, e.mobility - c.L)
+  const form = 1 + b.skillStrain * (b.maxSkill - c.T) / (b.maxSkill - 1)
+    + (c.L === e.mobility ? b.mobilityEdge : 0)
+    + missing * (olympic ? b.unbendableStrain : b.stiffStrain) * severity
+    + Math.max(0, b.fatigueAt - energy / b.maxEnergy) * b.fatigueStrain
+    - b.boostStrain * boost
+  return counted / maxKg(c, e) * (1 + (reps - 1) * b.repStrain) * form
 }
+
+/**
+ * Failure probability. Zero for trivial sets, certain beyond `strainDoom`, and in between it grows with the
+ * logarithm of strain: a step is judged relative to the set, so 2.5 kg matters little on a heavy bar,
+ * and every extra rep counts for several percent.
+ */
+export function risk(c: Character, e: Exercise, kg: number, reps: number, energy: number, boost: number): number {
+  const s = strain(c, e, kg, reps, energy, boost)
+  if (s <= b.strainZero) return 0
+  if (s >= b.strainDoom) return 1
+  return s <= b.strainEven
+    ? 0.5 * Math.log(s / b.strainZero) / Math.log(b.strainEven / b.strainZero)
+    : 0.5 + 0.5 * Math.log(s / b.strainEven) / Math.log(b.strainDoom / b.strainEven)
+}
+
+/** Weight that still earns points and costs energy: no gain from absurd loads. */
+const counted = (c: Character, e: Exercise, kg: number) => Math.min(kg, b.maxLoad * maxKg(c, e))
 
 /** Energy lost just by being in the gym, for `ms` of active time. */
 export const drain = (ms: number) => b.drainPerSecond * ms / 1000
@@ -60,8 +74,9 @@ export function mulberry32(seed: number): () => number {
 
 function checkedExercise(c: Character, lift: Lift): Exercise {
   const e = byId.get(lift.exercise)
-  if (!e || reach(c, e) === 'locked') throw new Error('Unavailable exercise')
-  if (!Number.isFinite(lift.kg) || lift.kg <= 0 || lift.kg % b.kgStep !== 0 || lift.kg > b.maxLoad * maxKg(c, e)) {
+  if (!e) throw new Error('Unavailable exercise')
+  // Any weight is allowed (even an absurd one): the odds take care of it.
+  if (!Number.isFinite(lift.kg) || lift.kg < 0 || lift.kg % b.kgStep !== 0 || lift.kg > b.weightLimitKg) {
     throw new Error('Invalid weight')
   }
   if (!Number.isInteger(lift.reps) || lift.reps < 1 || lift.reps > b.maxReps) throw new Error('Invalid repetitions')
@@ -84,33 +99,36 @@ export function replay(c: Character, actions: Action[], now: number): Result {
   let nextAt = 0, lastCross = -Infinity, lastRoar = -Infinity
   let boost = 0, expires = 0
   let mayDropPlate = false
-  let clock = 0
+  let clock = 0, roars = 0, exhausted = false
 
   for (const a of actions) {
     if (!a || !Number.isFinite(a.at) || a.at < nextAt || a.at > now) throw new Error('Invalid action time')
     // Energy also drains steadily with active time; an action after the tank ran dry is invalid.
     energy -= drain(a.at - clock)
     clock = a.at
-    if (energy < tolerance) throw new Error('Workout already over')
+    if (exhausted || energy < tolerance && a.kind !== 'out') throw new Error('Workout already over')
     nextAt = a.at
     switch (a.kind) {
       case 'lift': {
         const e = checkedExercise(c, a)
+        const active = a.at < expires ? boost : 0
+        // A set with no chance at all cannot have succeeded.
+        if (a.success && risk(c, e, a.kg, a.reps, energy, active) >= 1) throw new Error('Impossible set')
         nextAt += a.reps * b.repMs
         const load = a.kg / maxKg(c, e)
-        const cost = e.c * a.reps * (b.energyBase + load)
-        const discount = a.at < expires ? boost * b.boostDiscount : 0
+        const cost = e.c * a.reps * (b.energyBase + counted(c, e, a.kg) / maxKg(c, e))
+        const discount = active * b.boostDiscount
         energy -= cost * (a.success ? 1 : b.failureCost) * (1 - discount)
         boost = expires = 0
 
-        const basePoints = e.k * (a.kg / e.base) * a.reps * b.pointsPerRep
+        const basePoints = e.k * (counted(c, e, a.kg) / e.base) * a.reps * b.pointsPerRep
         points += basePoints * (a.success ? 1 : b.failedPoints)
         if (e.s > 0 && load >= b.showLoad) {
           show += a.viewers * (a.success ? b.showPoints * e.s : -b.embarrassment)
         }
         if (a.success) {
           // Coverage counts sets; dominance compares actual successful kg × reps.
-          const work = a.kg * a.reps
+          const work = counted(c, e, a.kg) * a.reps
           totalVolume += work
           for (const group of e.groups) {
             coverage[group] += 1 / e.groups.length
@@ -120,6 +138,7 @@ export function replay(c: Character, actions: Action[], now: number): Result {
         break
       }
       case 'roar':
+        if (++roars > b.maxRoars) throw new Error('No roars left')
         energy -= b.roarCost
         boost = a.at - lastRoar < b.hoarseMs ? b.hoarseBoost : 1
         expires = a.at + b.boostMs
@@ -130,6 +149,11 @@ export function replay(c: Character, actions: Action[], now: number): Result {
         fines += b.fine
         lastCross = a.at
         break
+      case 'out':
+        // Only a genuinely empty tank may end the workout this way.
+        if (energy >= tolerance) throw new Error('Not exhausted')
+        energy = 0
+        break
       case 'plate':
         if (!mayDropPlate) throw new Error('No dropped plate')
         fines += b.plateFine
@@ -139,7 +163,7 @@ export function replay(c: Character, actions: Action[], now: number): Result {
     }
     mayDropPlate = a.kind === 'lift' && !a.success
     // A final set may overdraw; floating-point dust must not buy another set.
-    if (energy < tolerance) energy = 0
+    if (energy < tolerance) { energy = 0; exhausted = true }
   }
 
   // Drain up to `now` (the server's clock may run ahead of the game's active time: it only lowers energy).
@@ -149,8 +173,12 @@ export function replay(c: Character, actions: Action[], now: number): Result {
   const covered = groups.filter(g => coverage[g] >= 1).length
   const unbalanced = groups.some(g => volume[g] > totalVolume * b.dominanceShare)
   const multiplier = 1 + b.coverageBonus * covered - (unbalanced ? b.imbalancePenalty : 0)
-  const score = Math.round(points * multiplier + show - fines + tolerance) || 0
-  return { score, energy, points, show, fines, multiplier, coverage, unbalanced, boost, expires }
+  // Running dry instead of finishing costs a share of a positive total. Decided by the log alone: the server's
+  // wall clock (pauses included) may drain the tank further without that counting as exhaustion.
+  const total = points * multiplier + show - fines
+  const lost = exhausted && total > 0 ? total * b.exhaustionPenalty : 0
+  const score = Math.round(total - lost + tolerance) || 0
+  return { score, energy, points, show, fines, multiplier, coverage, unbalanced, boost, expires, exhausted, lost, roars }
 }
 
 // Upper bound, not a target: assume a full free boost and dream multiplier on
@@ -161,7 +189,6 @@ function upperBound(): number {
   let bestRate = 0, lastSet = 0
   for (const c of characters) {
     for (const e of exercises) {
-      if (reach(c, e) === 'locked') continue
       const perRep = dream * e.k * b.maxLoad * maxKg(c, e) / e.base * b.pointsPerRep
       const applause = e.s * b.showPoints * b.maxViewers
       const cost = e.c * (1 - b.boostDiscount)

@@ -53,11 +53,11 @@ function preset(c: Character, e: Exercise, n: number) {
 }
 // These strategies avoid the severe mobility penalty on technical lifts.
 const open = (c: Character) => exercises.filter(e => reach(c, e) === 'open' || reach(c, e) === 'stiff')
-// Deck default (game/hud.ts): first open, then stiff, unbendable, locked move; first visit at safeLoad (75 %).
-const rank = ['open', 'stiff', 'unbendable', 'locked']
+// Deck default (game/hud.ts): first open, then stiff, then unbendable move; first visit at startLoad.
+const rank = ['open', 'stiff', 'unbendable']
 const deckDefault = (c: Character, kind: string) =>
   exercises.filter(x => x.station === kind).reduce((a, x) => rank.indexOf(reach(c, x)) < rank.indexOf(reach(c, a)) ? x : a)
-const startKg = (c: Character, e: Exercise) => Math.min(top(c, e), Math.max(1, Math.floor(maxKg(c, e) * b.safeLoad / b.kgStep)) * b.kgStep)
+const startKg = (c: Character, e: Exercise) => Math.max(1, Math.floor(maxKg(c, e) * b.startLoad / b.kgStep)) * b.kgStep
 
 // ---------------------------------------------------------------- strategies
 type Plan = { station: string; exercise?: Exercise; pct: number; reps: number; roar: boolean; sets: number }

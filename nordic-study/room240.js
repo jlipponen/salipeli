@@ -181,8 +181,8 @@ for(const o of objects.filter(o=>(o.type==='equipment'||o.type==='scenery')&&o.p
    const lanes=objects.filter(s=>s.type==='station'&&s.props.kind==='platform').map(s=>s.y-cz)
    g.longPlatform(q,o.height,o.width,lanes).forEach(()=>{})
    q.traverse(m=>{if(m.isMesh)m.userData.flat=true})
-   const laneX=objects.find(s=>s.type==='station'&&s.props.kind==='platform').x-cx
-   lanes.forEach((z,i)=>{const b=group(laneX+.22,.11,z,q,H);t.bar(b,.27,0,3);b.children.at(-1).userData.station=`platform-${i+1}`})
+   // Bars rest in the middle of the platform (owner, 19 Dec); lifters step in from the lane spot at the edge.
+   lanes.forEach((z,i)=>{const b=group(0,.11,z,q,H);t.bar(b,.27,0,3);b.children.at(-1).userData.station=`platform-${i+1}`})
   },
   dumbbells:G=>{const q=at(G,cx,cz+.03);q.scale.z=.62;t.into(q);t.dumbbells(0,0,0,Math.floor((o.width-.4-.69)/.33))},
   flatbench:G=>{const q=at(G,use.x,cz);g.flatBench(q,1.5)},
